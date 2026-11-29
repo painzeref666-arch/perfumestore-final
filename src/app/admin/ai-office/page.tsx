@@ -49,6 +49,7 @@ export default function AIOfficePage() {
   const [tiktokPrivacyOptions, setTiktokPrivacyOptions] = useState<string[]>([]);
   const [tiktokUsername, setTiktokUsername] = useState('');
   const [tiktokConnectMessage, setTiktokConnectMessage] = useState('');
+  const [tiktokConnecting, setTiktokConnecting] = useState(false);
   const [setupStatus, setSetupStatus] = useState<SetupStatus | null>(null);
   const [copyLabel, setCopyLabel] = useState('');
   const workingCount = agents.filter((agent) => agent.state === 'working').length;
@@ -117,6 +118,21 @@ export default function AIOfficePage() {
     const { data } = await supabase!.auth.getSession();
     if (!data.session?.access_token) throw new Error('Admin session expired. Sign in again to continue.');
     return data.session.access_token;
+  }
+
+  async function connectTikTok() {
+    setTiktokConnecting(true);
+    setTiktokConnectMessage('Opening TikTok authorization…');
+    try {
+      const token = await tokenOrThrow();
+      const response = await fetch('/api/admin/ai-office/tiktok-oauth/start', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.authorizeUrl) throw new Error(data.error || 'Could not start TikTok authorization.');
+      window.location.assign(data.authorizeUrl);
+    } catch (error: any) {
+      setTiktokConnectMessage(error?.message || 'Could not connect TikTok.');
+      setTiktokConnecting(false);
+    }
   }
 
   async function runAgent(id: AgentId) {
@@ -304,7 +320,7 @@ export default function AIOfficePage() {
                   </label>
                   <fieldset><legend className="mb-1.5 text-xs font-semibold text-white/60">Platforms</legend><div className="flex flex-wrap gap-2">{['facebook', 'instagram', 'tiktok'].map((platform) => <label key={platform} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-2 text-xs capitalize text-white/75"><input type="checkbox" checked={selectedPlatforms.includes(platform)} onChange={(event) => setSelectedPlatforms((current) => event.target.checked ? [...current, platform] : current.filter((item) => item !== platform))} />{platform}</label>)}</div></fieldset>
                 </div>
-                {selectedPlatforms.includes('tiktok') && <p className="text-[11px] leading-5 text-white/45">{tiktokConnectMessage || (tiktokUsername ? `TikTok connected as @${tiktokUsername}. Choose a privacy option when approving each post.` : 'Checking TikTok connection and current privacy options…')}</p>}
+                {selectedPlatforms.includes('tiktok') && <div className="flex flex-wrap items-center gap-3"><p className="text-[11px] leading-5 text-white/45">{tiktokConnectMessage || (tiktokUsername ? `TikTok connected as @${tiktokUsername}. Choose a privacy option when approving each post.` : 'TikTok needs account authorization before publishing.')}</p><button type="button" onClick={connectTikTok} disabled={tiktokConnecting} className="rounded-full border border-[#d4b27e]/30 px-3 py-1.5 text-xs font-semibold text-[#e6c990] hover:bg-white/5 disabled:opacity-50">{tiktokConnecting ? 'Connecting…' : tiktokUsername ? 'Reconnect TikTok' : 'Connect TikTok'}</button></div>}
                 <p className="text-[11px] leading-5 text-white/40">Requires OPENAI_API_KEY in the Vercel server environment. Luna saves each generated caption as a reviewable draft.</p>
               </div>}
               {agent.output && <div className="mx-5 mb-4 rounded-2xl border border-white/10 bg-black/20 p-4"><p className="whitespace-pre-wrap text-sm leading-6 text-white/80">{agent.output}</p>{agent.id === 'social' && agent.state === 'done' && <button type="button" onClick={() => copyOutput(agent.output)} className="mt-3 rounded-full border border-[#d4b27e]/30 px-3 py-1.5 text-xs font-semibold text-[#e6c990] hover:bg-white/5">{copyLabel || 'Copy draft'}</button>}</div>}

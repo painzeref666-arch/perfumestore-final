@@ -91,3 +91,19 @@ create policy "Exousia admins manage AI agent runs"
   with check (lower(coalesce(auth.jwt() ->> 'email', '')) in ('admin@exousiaandco.com', 'exousiaandco@gmail.com', 'admin@exousia.com'));
 
 grant select, insert on public.ai_agent_runs to authenticated;
+
+-- OAuth tokens are encrypted by the application and accessed only with the service role.
+create table if not exists public.social_platform_connections (
+  platform text primary key check (platform in ('tiktok')),
+  encrypted_access_token text not null,
+  encrypted_refresh_token text not null,
+  access_expires_at timestamptz not null,
+  refresh_expires_at timestamptz not null,
+  open_id text not null,
+  scopes text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.social_platform_connections enable row level security;
+revoke all on public.social_platform_connections from public, anon, authenticated;
+grant all on public.social_platform_connections to service_role;

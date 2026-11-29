@@ -44,7 +44,10 @@ Instagram professional account:
 
 TikTok:
 
-- `TIKTOK_ACCESS_TOKEN` — token from an approved TikTok developer app and creator authorization.
+- `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` — from the TikTok developer app; server-side only.
+- `TIKTOK_REDIRECT_URI` — `https://www.exousiaandco.com/api/admin/ai-office/tiktok-oauth/callback`; register this exact URL in Login Kit.
+- `SOCIAL_TOKEN_ENCRYPTION_KEY` — base64-encoded 32-byte key used to encrypt OAuth access and refresh tokens before storage. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` and keep it private.
+- The admin starts authorization from AI Office. OAuth tokens are encrypted in the server-only `social_platform_connections` table and refreshed by the publisher.
 - TikTok audience is selected per post from the creator account's current privacy options; it is not hard-coded in environment settings.
 
 Facebook and Instagram require an app and account permissions for content publishing. TikTok requires Content Posting API access and `video.publish` authorization. TikTok photo publishing uses a public image URL; the developer must verify ownership of the URL domain/prefix and pass the platform audit for public posts. This implementation posts product/campaign photos to TikTok; video creative upload is not implemented.

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/admin-server';
+import { getTikTokAccessToken } from '@/lib/tiktok-oauth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -7,10 +8,9 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   const admin = await verifyAdminRequest(req);
   if (!admin.ok) return NextResponse.json({ error: admin.error }, { status: 401 });
-  const token = process.env.TIKTOK_ACCESS_TOKEN;
-  if (!token) return NextResponse.json({ error: 'TikTok developer authorization is not configured.' }, { status: 503 });
-
   try {
+    const token = await getTikTokAccessToken();
+    if (!token) return NextResponse.json({ error: 'Connect TikTok in AI Office to load creator options.' }, { status: 503 });
     const response = await fetch('https://open.tiktokapis.com/v2/post/publish/creator_info/query/', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json; charset=UTF-8' },

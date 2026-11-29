@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getTikTokAccessToken } from '@/lib/tiktok-oauth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -74,8 +75,8 @@ async function publishInstagram(post: SocialPost, imageUrl: string) {
 }
 
 async function publishTikTok(post: SocialPost, imageUrl: string) {
-  const token = process.env.TIKTOK_ACCESS_TOKEN;
-  if (!token) throw new Error('TikTok is not connected. Configure TIKTOK_ACCESS_TOKEN after approving the Content Posting API.');
+  const token = await getTikTokAccessToken();
+  if (!token) throw new Error('TikTok is not connected. Connect the creator account in AI Office.');
   if (!imageUrl) throw new Error('TikTok photo publishing needs a public HTTPS image on a verified domain.');
   const privacy = post.tiktok_privacy || '';
   if (!privacy) throw new Error('TikTok audience was not approved for this post.');
@@ -153,11 +154,12 @@ export async function GET(req: NextRequest) {
     }
 
     const pending = await serviceRequest('social_posts?status=eq.publishing&select=id,caption,platforms,media_url,tiktok_privacy,platform_results,created_at&limit=25') as SocialPost[];
+    const tiktokToken = await getTikTokAccessToken().catch(() => '');
     for (const post of Array.isArray(pending) ? pending : []) {
       if (post.platform_results?.tiktok?.status !== 'processing' || !post.platform_results.tiktok.publish_id) continue;
       const response = await fetch('https://open.tiktokapis.com/v2/post/publish/status/fetch/', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.TIKTOK_ACCESS_TOKEN || ''}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${tiktokToken}`, 'Content-Type': 'application/json' },
         cache: 'no-store',
         body: JSON.stringify({ publish_id: post.platform_results.tiktok.publish_id }),
       });
