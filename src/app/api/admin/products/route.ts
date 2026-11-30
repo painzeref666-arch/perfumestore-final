@@ -4,6 +4,13 @@ import { verifyAdminRequest } from '@/lib/admin-server';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+// Short server-side cache to avoid repeatedly transferring the full product
+// catalog from Supabase for visitors who request the API within this window.
+// This cache is process-local (best-effort on serverless deployments).
+const PRODUCT_CACHE_TTL_MS = 60_000;
+let productCache: { data: any; expiresAt: number } | null = null;
+function invalidateProductCache() { productCache = null; }
+
 function getEnvError() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -42,6 +49,12 @@ async function supabaseRest(path: string, init?: RequestInit) {
 }
 
 export async function GET() {
+  if (productCache && productCache.expiresAt > Date.now()) {
+    return NextResponse.json(productCache.data, {
+      status: 200,
+      headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60', 'X-Products-Cache': 'HIT' },
+    });
+  }
   const missing = getEnvError();
   if (missing) return NextResponse.json({ data: [], error: missing }, { status: 200 });
 
@@ -56,9 +69,10 @@ export async function GET() {
     'upcoming_description', 'upcoming_order',
   ].join(',');
   const result = await supabaseRest(`products?select=${fields}&order=created_at.desc&limit=250`);
+  if (!result.error && Array.isArray(result.data)) productCache = { data: result, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS };
   return NextResponse.json(result, {
     status: 200,
-    headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60' },
+    headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60', 'X-Products-Cache': 'MISS' },
   });
 }
 
@@ -71,6 +85,7 @@ export async function POST(req: NextRequest) {
   const row = body?.row || body;
   if (!row?.id || !row?.name) return NextResponse.json({ data: null, error: 'Product id and name are required.' }, { status: 200 });
   const cleanRow = { ...row, category: row.category || 'perfumes', active: row.active !== false };
+  invalidateProductCache();
   return NextResponse.json(await supabaseRest('products?on_conflict=id', { method: 'POST', body: JSON.stringify(cleanRow) }), { status: 200 });
 }
 
@@ -82,5 +97,6 @@ export async function DELETE(req: NextRequest) {
   const url = new URL(req.url);
   const id = url.searchParams.get('id');
   if (!id) return NextResponse.json({ data: null, error: 'Product id is required.' }, { status: 200 });
+  invalidateProductCache();
   return NextResponse.json(await supabaseRest(`products?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }), { status: 200 });
 }
