@@ -86,7 +86,7 @@ export default function HomePage() {
   return <>
     <div className="grain" aria-hidden="true"/><Header/>
     <main className="min-h-screen bg-[#F5F0E8] pt-28 text-[#271719] dark:bg-[#1E090D] dark:text-[#F7F0E8]">
-      <HomepageHeroCarousel products={homepageProducts}/>
+      {/* Rotating product campaign hero removed to simplify homepage and reduce unnecessary media loading. */}
 
       {/* Curated shopping paths */}
       <section className="bg-[#EFE5D9] px-5 py-12 dark:bg-[#271017] md:px-8 md:py-16">
