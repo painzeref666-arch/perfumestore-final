@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Price from '@/components/Price';
@@ -27,6 +27,7 @@ function StarRating({ rating }: { rating: number }) {
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const productId = String(params?.id || '');
+  const router = useRouter();
   const { products, activeProducts, loading } = useProducts();
   const { addToCart } = useCart();
   const product = useMemo(() => products.find((p) => p.id === productId && (p.active !== false || p.upcoming_enabled === true)), [products, productId]);
@@ -86,6 +87,13 @@ export default function ProductDetailPage() {
     : isWellness
       ? 'A self-care product made for daily balance and premium wellness.'
       : 'A premium fragrance selected for everyday confidence and special moments.';
+
+  async function handleCheckout() {
+    const currentProduct = product!;
+    const ok = await addToCart(currentProduct.id, isPerfume ? selectedSize : '10ml', isPerfume ? selectedConcentration : 'EDP', 1);
+    if (!ok) return;
+    router.push('/checkout');
+  }
 
   async function handleAdd() {
     const currentProduct = product!;
@@ -195,7 +203,7 @@ export default function ProductDetailPage() {
                   <button onClick={handleAdd} disabled={product.stock <= 0 || (isPerfume && availableVariants.length === 0)} className="flex-1 rounded-2xl bg-amber-600 px-7 py-4 font-black text-white transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50">
                     {added ? 'Added to Cart ✓' : <>Add to Cart — <Price amount={price} /></>}
                   </button>
-                  <Link href="/checkout" className="rounded-2xl border border-white/15 bg-white/5 px-7 py-4 text-center font-black transition hover:bg-white/10">Checkout</Link>
+                  <button onClick={handleCheckout} disabled={product.stock <= 0 || (isPerfume && availableVariants.length === 0)} className="rounded-2xl border border-white/15 bg-white/5 px-7 py-4 text-center font-black transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50">Buy Now / Checkout</button>
                 </div>
               )}
               {isComingSoonPreview && (
