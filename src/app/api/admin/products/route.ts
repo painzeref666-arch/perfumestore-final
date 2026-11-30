@@ -11,7 +11,7 @@ function getEnvError() {
   return '';
 }
 
-async function supabaseRest(path: string, init?: RequestInit) {
+async function supabaseRest(path: string, init?: RequestInit, cacheSeconds = 0) {
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
   const controller = new AbortController();
@@ -20,7 +20,7 @@ async function supabaseRest(path: string, init?: RequestInit) {
     const res = await fetch(`${base}/rest/v1/${path}`, {
       ...init,
       signal: controller.signal,
-      cache: 'no-store',
+      ...(cacheSeconds > 0 ? { next: { revalidate: cacheSeconds } } : { cache: 'no-store' }),
       headers: {
         apikey: key,
         Authorization: `Bearer ${key}`,
@@ -44,7 +44,8 @@ async function supabaseRest(path: string, init?: RequestInit) {
 export async function GET() {
   const missing = getEnvError();
   if (missing) return NextResponse.json({ data: [], error: missing }, { status: 200 });
-  return NextResponse.json(await supabaseRest('products?select=*&order=created_at.desc&limit=500'), { status: 200 });
+  const result = await supabaseRest('products?select=*&order=created_at.desc&limit=250', undefined, 60);
+  return NextResponse.json(result, { status: 200, headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } });
 }
 
 export async function POST(req: NextRequest) {

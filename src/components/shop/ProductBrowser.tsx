@@ -150,6 +150,8 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
   const [family, setFamily] = useState('All');
   const [sort, setSort] = useState('featured');
   const [stock, setStock] = useState('all');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 12;
   const copy = category === 'all' ? categoryCopy.perfumes : categoryCopy[category];
 
   const list = useMemo(() => {
@@ -171,6 +173,10 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
         return 0;
       });
   }, [query, family, sort, stock, products, category]);
+
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const visibleList = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  useEffect(() => { setPage(1); }, [query, family, sort, stock, category]);
 
   return (
     <section id="featured" className="mx-auto max-w-7xl px-5 py-16 sm:px-6 md:py-20">
@@ -202,8 +208,15 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((product) => <ProductCard key={product.id} product={product} />)}
+        {visibleList.map((product) => <ProductCard key={product.id} product={product} />)}
       </div>
+      {list.length > PAGE_SIZE && (
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-full border border-[#C5A46D]/70 px-5 py-2 text-sm font-semibold disabled:opacity-40">Previous</button>
+          <span className="text-sm font-semibold text-[#65514A] dark:text-[#D8C8BD]">Page {page} of {totalPages} · {list.length} products</span>
+          <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} className="rounded-full border border-[#C5A46D]/70 px-5 py-2 text-sm font-semibold disabled:opacity-40">Next</button>
+        </div>
+      )}
       {list.length === 0 && <p className="rounded-3xl border border-[#D7C7B7] bg-[#FFFCF8] p-10 text-center font-semibold text-[#65514A] dark:border-[#69434A] dark:bg-[#2A1117] dark:text-[#D8C8BC]">{copy.empty}</p>}
     </section>
   );
