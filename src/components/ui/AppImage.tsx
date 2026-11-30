@@ -31,7 +31,7 @@ const AppImage = memo(function AppImage({
     height,
     className = '',
     priority = false,
-    quality = 72,
+    quality = 85,
     placeholder = 'empty',
     blurDataURL,
     fill = false,
@@ -54,10 +54,7 @@ const AppImage = memo(function AppImage({
         setIsLoading(true);
     }, [src, fallbackSrc]);
 
-    // Let Next.js optimize HTTP(S) images so remote originals (including Supabase Storage)
-    // are fetched server-side and cached instead of repeatedly downloaded at full size.
-    // Keep data/blob URLs unoptimized because the optimizer cannot process them.
-    const isRemoteOrDataUrl = useMemo(() => typeof imageSrc === 'string' && (imageSrc.startsWith('data:') || imageSrc.startsWith('blob:')), [imageSrc]);
+    const isRemoteOrDataUrl = useMemo(() => typeof imageSrc === 'string' && (imageSrc.startsWith('http') || imageSrc.startsWith('data:') || imageSrc.startsWith('blob:')), [imageSrc]);
     const resolvedUnoptimized = unoptimized || isRemoteOrDataUrl;
 
     const handleError = useCallback(() => {
@@ -109,8 +106,24 @@ const AppImage = memo(function AppImage({
     if (fill) {
         return (
             <div className="relative h-full w-full overflow-hidden" style={{ width: '100%', height: '100%', background: '#16090b' }}>
-                {/* Duplicate blurred image layer disabled to avoid a second source download. */}
-
+                {smartFill && (
+                    <Image
+                        src={imageSrc}
+                        alt=""
+                        aria-hidden="true"
+                        fill
+                        sizes={sizes || '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'}
+                        quality={60}
+                        unoptimized={resolvedUnoptimized}
+                        draggable={false}
+                        style={{
+                            objectFit: 'cover',
+                            filter: 'blur(18px)',
+                            transform: 'scale(1.12)',
+                            opacity: 0.72,
+                        }}
+                    />
+                )}
                 <Image
                     {...imageProps}
                     fill

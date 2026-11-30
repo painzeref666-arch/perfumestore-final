@@ -114,7 +114,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const response = await fetch('/api/admin/products', { next: { revalidate: 60 } } as RequestInit);
+      const response = await fetch('/api/admin/products');
       const json = await response.json();
 
       if (json.error) {

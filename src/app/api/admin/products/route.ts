@@ -11,7 +11,7 @@ function getEnvError() {
   return '';
 }
 
-async function supabaseRest(path: string, init?: RequestInit, cacheSeconds = 0) {
+async function supabaseRest(path: string, init?: RequestInit) {
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
   const controller = new AbortController();
@@ -20,7 +20,7 @@ async function supabaseRest(path: string, init?: RequestInit, cacheSeconds = 0) 
     const res = await fetch(`${base}/rest/v1/${path}`, {
       ...init,
       signal: controller.signal,
-      ...(cacheSeconds > 0 ? { next: { revalidate: cacheSeconds } } : { cache: 'no-store' }),
+      cache: 'no-store',
       headers: {
         apikey: key,
         Authorization: `Bearer ${key}`,
@@ -44,8 +44,22 @@ async function supabaseRest(path: string, init?: RequestInit, cacheSeconds = 0) 
 export async function GET() {
   const missing = getEnvError();
   if (missing) return NextResponse.json({ data: [], error: missing }, { status: 200 });
-  const result = await supabaseRest('products?select=*&order=created_at.desc&limit=250', undefined, 60);
-  return NextResponse.json(result, { status: 200, headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } });
+
+  // Request only fields used by the storefront/admin product model and cap the
+  // response to a reasonable catalog size instead of SELECT * / 500 rows.
+  const fields = [
+    'id', 'name', 'family', 'category', 'notes', 'price', 'size', 'image',
+    'gallery_images', 'rating', 'reviews', 'stock', 'tag', 'description',
+    'variants', 'promo', 'event', 'sale_price', 'active', 'hero_enabled',
+    'hero_badge', 'hero_title', 'hero_description', 'hero_button_text',
+    'hero_button_link', 'hero_order', 'upcoming_enabled', 'upcoming_badge',
+    'upcoming_description', 'upcoming_order',
+  ].join(',');
+  const result = await supabaseRest(`products?select=${fields}&order=created_at.desc&limit=250`);
+  return NextResponse.json(result, {
+    status: 200,
+    headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60' },
+  });
 }
 
 export async function POST(req: NextRequest) {

@@ -89,10 +89,11 @@ export default function HomepageVideoBanner() {
               <video
                 key={media.id}
                 src={media.file_url}
+                autoPlay
                 muted
+                loop
                 playsInline
                 controls
-                preload="none"
                 className="block max-h-[480px] max-w-full object-contain"
                 aria-label={media.title}
               />
@@ -103,7 +104,6 @@ export default function HomepageVideoBanner() {
                 width={1200}
                 height={1200}
                 unoptimized
-                preload="none"
                 className="block max-h-[480px] max-w-full object-contain"
               />
             )
