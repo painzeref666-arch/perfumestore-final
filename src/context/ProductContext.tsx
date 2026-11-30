@@ -37,6 +37,12 @@ type ProductContextValue = {
 };
 
 const C = createContext<ProductContextValue | undefined>(undefined);
+// Share the catalog payload across provider remounts in the same browser session.
+// This avoids repeated ~10 MB downloads during navigation within the cache window.
+const PRODUCT_CLIENT_CACHE_TTL_MS = 60_000;
+let productClientCache: { products: ManagedProduct[]; expiresAt: number } | null = null;
+let productClientFetch: Promise<ManagedProduct[] | null> | null = null;
+function invalidateProductClientCache() { productClientCache = null; productClientFetch = null; }
 const KEY = 'perfumestore-products-v5-supabase-fallback';
 const DEMO_PRODUCT_IDS = new Set([
   'velvet-noir',
@@ -114,13 +120,26 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const response = await fetch('/api/admin/products', { next: { revalidate: 60 } } as RequestInit);
-      const json = await response.json();
+      let catalog: ManagedProduct[] | null = null;
+      if (productClientCache && productClientCache.expiresAt > Date.now()) {
+        catalog = productClientCache.products;
+      } else {
+        if (!productClientFetch) {
+          productClientFetch = (async () => {
+            const response = await fetch('/api/admin/products', { cache: 'force-cache' });
+            const json = await response.json();
+            if (json.error) throw new Error(json.error);
+            if (!Array.isArray(json.data)) return null;
+            return json.data.map(rowToProduct);
+          })();
+        }
+        try {
+          catalog = await productClientFetch;
+          if (catalog) productClientCache = { products: catalog, expiresAt: Date.now() + PRODUCT_CLIENT_CACHE_TTL_MS };
+        } finally { productClientFetch = null; }
+      }
 
-      if (json.error) {
-        setError(`Products are using backup mode. ${json.error}`);
-        loadLocal();
-      } else if (!json.data || json.data.length === 0) {
+      if (!catalog || catalog.length === 0) {
         const savedProducts = getLocalProducts();
         if (savedProducts) {
           setError('Supabase products table is empty. Showing this browser backup so saved admin products can be recovered.');
@@ -129,7 +148,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
           setProducts(seed);
         }
       } else {
-        setProducts(json.data.map(rowToProduct));
+        setProducts(catalog);
       }
     } catch (err: any) {
       setError(`Products are using backup mode. ${err?.message || 'Supabase request did not finish.'}`);
@@ -170,6 +189,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     const product = { ...p, active: p.active !== false };
 
     if (isSupabaseConfigured) {
+      invalidateProductClientCache();
       await saveProductViaApi(product);
       return;
     }
@@ -182,6 +202,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     const product = { ...current, ...p, id } as ManagedProduct;
 
     if (isSupabaseConfigured) {
+      invalidateProductClientCache();
       await saveProductViaApi(product);
       return;
     }
@@ -191,6 +212,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
 
   const deleteProduct = async (id: string) => {
     if (isSupabaseConfigured) {
+      invalidateProductClientCache();
       const response = await adminFetch(`/api/admin/products?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
@@ -211,6 +233,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
 
   const resetProducts = async () => {
     if (isSupabaseConfigured && supabase) {
+      invalidateProductClientCache();
       const rows = seed.map(productToRow);
       const { error: dbError } = await withTimeout(supabase.from('products').upsert(rows), 25000, 'Products seed save');
       if (dbError) {
