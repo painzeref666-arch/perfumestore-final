@@ -47,8 +47,8 @@ export default function Footer() {
         <div className="flex flex-col items-center justify-between gap-4 pt-5 text-center sm:flex-row sm:text-left">
           <p className="text-xs text-[#75635A] dark:text-[#B7A99A]">© {new Date().getFullYear()} Exousia &amp; Co. All rights reserved.</p>
           <nav className="flex items-center gap-5 text-xs text-[#75635A] dark:text-[#B7A99A]">
-            <Link href="/privacy" className="transition hover:text-[#8A0303] dark:hover:text-[#E0C27A]">Privacy</Link>
-            <Link href="/terms" className="transition hover:text-[#8A0303] dark:hover:text-[#E0C27A]">Terms</Link>
+            <Link href="/" className="transition hover:text-[#8A0303] dark:hover:text-[#E0C27A]">Privacy</Link>
+            <Link href="/" className="transition hover:text-[#8A0303] dark:hover:text-[#E0C27A]">Terms</Link>
             <Link href="/event-scents/book" className="transition hover:text-[#8A0303] dark:hover:text-[#E0C27A]">Event Scents</Link>
           </nav>
         </div>

@@ -15,6 +15,7 @@ const nextConfig = {
 
   images: {
     remotePatterns: imageHosts,
+    minimumCacheTTL: 3600,
   },
 };
 
