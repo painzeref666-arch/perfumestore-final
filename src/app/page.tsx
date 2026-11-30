@@ -86,7 +86,7 @@ export default function HomePage() {
   return <>
     <div className="grain" aria-hidden="true"/><Header/>
     <main className="min-h-screen bg-[#F5F0E8] pt-28 text-[#271719] dark:bg-[#1E090D] dark:text-[#F7F0E8]">
-      <HomepageHeroCarousel products={homepageProducts}/>
+      {/* Rotating product campaign hero removed to simplify homepage and reduce unnecessary media loading. */}
 
       {/* Curated shopping paths */}
       <section className="bg-[#EFE5D9] px-5 py-12 dark:bg-[#271017] md:px-8 md:py-16">
@@ -197,42 +197,16 @@ export default function HomePage() {
           </div>
 
           <div className="relative z-10 min-w-0">
-            {eventMedia?.file_url && (
-              <>
-                {eventMedia.media_type === 'video' ? (
-                  <video
-                    src={eventMedia.file_url}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
-                  />
-                ) : (
-                  <img
-                    src={eventMedia.file_url}
-                    alt=""
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-br from-black/35 via-black/20 to-[#8A0303]/30" />
-              </>
-            )}
             <div className="event-scents-visual relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-white/15 p-2 shadow-[0_24px_70px_rgba(0,0,0,.4)] sm:p-3">
               {eventMedia ? (
                 eventMedia.media_type === 'video' ? (
                   <video
                     key={eventMedia.file_url}
                     src={eventMedia.file_url}
-                    autoPlay
                     muted
-                    loop
                     playsInline
                     controls
-                    preload="metadata"
+                    preload="none"
                     className="relative z-10 h-full w-full rounded-[1rem] object-contain"
                     aria-label={eventMedia.title || 'Event Scents promotional video'}
                   />
@@ -240,6 +214,7 @@ export default function HomePage() {
                   <img
                     src={eventMedia.file_url}
                     alt={eventMedia.title || 'Event Scents promotional image'}
+                    loading="lazy"
                     className="relative z-10 h-full w-full rounded-[1rem] object-contain"
                   />
                 )
@@ -247,6 +222,7 @@ export default function HomePage() {
                 <img
                   src="https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=1400&auto=format&fit=crop"
                   alt="Elegant event setting"
+                  loading="lazy"
                   className="relative z-10 h-full w-full rounded-[1rem] object-cover"
                 />
               )}
