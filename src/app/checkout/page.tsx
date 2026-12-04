@@ -31,6 +31,7 @@ export default function CheckoutPage() {
   const [submittedSummary, setSubmittedSummary] = useState<any>(null);
   const [orderId, setOrderId] = useState('');
   const [trackingCode, setTrackingCode] = useState('');
+  const [trackingCopied, setTrackingCopied] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [region, setRegion] = useState('Luzon');
@@ -239,11 +240,17 @@ export default function CheckoutPage() {
               <div className="mt-10 rounded-[2rem] bg-emerald-50 p-8 text-center text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
                 <h2 className="text-3xl font-black">Order submitted!</h2>
                 <p className="mt-3">Order ID: <span className="font-black">{orderId}</span></p>
-                <p className="mt-2">Tracking code: <span className="font-black">{trackingCode}</span></p>
-                <p className="mt-2">Your payment proof was sent. Please wait for admin verification.</p>
+                <div className="mt-5 rounded-2xl border-2 border-amber-500 bg-amber-100 p-5 text-left text-amber-950 dark:bg-amber-500/15 dark:text-amber-100">
+                  <p className="text-xs font-black uppercase tracking-[.25em]">Important · Save your tracking code</p>
+                  <p className="mt-2 break-all text-xl font-black tracking-wide">{trackingCode}</p>
+                  <p className="mt-2 text-sm">You will need this code plus your checkout email and phone number to verify your order on the public tracking page. You can also find this order again in My Account → My Orders when you sign in using the same email address.</p>
+                  <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(trackingCode); setTrackingCopied(true); } catch { setError('Please select and copy the tracking code manually.'); } }} className="mt-4 rounded-full bg-amber-800 px-5 py-3 text-sm font-black text-white">{trackingCopied ? 'Copied!' : 'Copy tracking code'}</button>
+                </div>
+                <p className="mt-4">Your payment proof was sent. Please wait for admin verification.</p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  <Link href={`/track?code=${trackingCode}`} className="rounded-full bg-stone-950 px-6 py-3 font-black text-white">Track order</Link>
-                  <Link href={`/invoice/${orderId || trackingCode}`} className="rounded-full bg-amber-700 px-6 py-3 font-black text-white">View invoice</Link>
+                  <Link href={`/track?code=${encodeURIComponent(trackingCode)}`} className="rounded-full bg-stone-950 px-6 py-3 font-black text-white">Track your order</Link>
+                  <Link href="/account" className="rounded-full bg-amber-700 px-6 py-3 font-black text-white">My Account / My Orders</Link>
+                  <Link href={`/invoice/${orderId || trackingCode}`} className="rounded-full border border-amber-800 px-6 py-3 font-black text-amber-900 dark:text-amber-200">View invoice</Link>
                   <Link href="/products" className="rounded-full bg-emerald-700 px-6 py-3 font-black text-white">Shop again</Link>
                 </div>
               </div>
