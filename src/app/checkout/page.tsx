@@ -28,6 +28,7 @@ const emptyCheckoutForm: CheckoutFormState = {
 export default function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();
   const [submitted, setSubmitted] = useState(false);
+  const [submittedSummary, setSubmittedSummary] = useState<any>(null);
   const [orderId, setOrderId] = useState('');
   const [trackingCode, setTrackingCode] = useState('');
   const [error, setError] = useState('');
@@ -204,6 +205,17 @@ export default function CheckoutPage() {
         console.warn('Order email notification failed:', notificationError);
       }
 
+      // Preserve the completed order summary before clearing the active cart.
+      setSubmittedSummary({
+        items: [...items],
+        subtotal,
+        shipping,
+        discount: appliedDiscount,
+        total,
+        bulkDiscountEligible,
+        perfumeQuantity,
+        cosmeticsQuantity,
+      });
       setSubmitted(true);
       clearCart();
     } catch (err: any) {
@@ -293,20 +305,20 @@ export default function CheckoutPage() {
           <aside className="h-fit rounded-[2rem] bg-stone-950 p-6 text-white shadow-xl md:p-8">
             <p className="font-bold uppercase tracking-[.25em] text-amber-300">Order summary</p>
             <div className="mt-6 space-y-4">
-              {items.length === 0 ? <p className="text-white/60">No items in cart.</p> : items.map((i) => (
-                <div key={i.key} className="flex justify-between gap-4 border-b border-white/10 pb-4">
-                  <div><p className="font-black">{i.product.name}</p><p className="text-sm text-white/50">{i.size} • {i.concentration} • Qty {i.quantity}</p></div>
-                  <Price amount={i.lineTotal} className="font-black" />
+              {(submittedSummary?.items || items).length === 0 ? <p className="text-white/60">No items in cart.</p> : (submittedSummary?.items || items).map((i: any) => (
+                <div key={i.key || `${i.product_id || i.product?.id}-${i.size}-${i.concentration}`} className="flex justify-between gap-4 border-b border-white/10 pb-4">
+                  <div><p className="font-black">{i.product?.name || i.product_name || i.name}</p><p className="text-sm text-white/50">{i.size} • {i.concentration} • Qty {i.quantity || i.qty}</p></div>
+                  <Price amount={i.lineTotal ?? i.line_total ?? i.total ?? 0} className="font-black" />
                 </div>
               ))}
             </div>
             <div className="mt-6 space-y-3 text-white/75">
-              <div className="flex justify-between"><span>Subtotal</span><Price amount={subtotal} /></div>
-              <div className="flex justify-between"><span>Shipping</span><Price amount={shipping} /></div>
-              <div className="flex justify-between"><span>Discount{bulkDiscountEligible ? ' (25% bulk)' : ''}</span><Price amount={-appliedDiscount} /></div>
-              {bulkDiscountEligible && <p className="text-xs text-emerald-300">Bulk discount applied: {perfumeQuantity >= 10 ? '10+ perfumes' : ''}{perfumeQuantity >= 10 && cosmeticsQuantity >= 15 ? ' and ' : ''}{cosmeticsQuantity >= 15 ? '15+ cosmetics' : ''}. One 25% discount only.</p>}
+              <div className="flex justify-between"><span>Subtotal</span><Price amount={submittedSummary?.subtotal ?? subtotal} /></div>
+              <div className="flex justify-between"><span>Shipping</span><Price amount={submittedSummary?.shipping ?? shipping} /></div>
+              <div className="flex justify-between"><span>Discount{(submittedSummary?.bulkDiscountEligible ?? bulkDiscountEligible) ? ' (25% bulk)' : ''}</span><Price amount={-(submittedSummary?.discount ?? appliedDiscount)} /></div>
+              {(submittedSummary?.bulkDiscountEligible ?? bulkDiscountEligible) && <p className="text-xs text-emerald-300">Bulk discount applied: {(submittedSummary?.perfumeQuantity ?? perfumeQuantity) >= 10 ? '10+ perfumes' : ''}{(submittedSummary?.perfumeQuantity ?? perfumeQuantity) >= 10 && (submittedSummary?.cosmeticsQuantity ?? cosmeticsQuantity) >= 15 ? ' and ' : ''}{(submittedSummary?.cosmeticsQuantity ?? cosmeticsQuantity) >= 15 ? '15+ cosmetics' : ''}. One 25% discount only.</p>}
             </div>
-            <div className="mt-6 flex justify-between border-t border-white/10 pt-6 text-2xl font-black"><span>Total</span><Price amount={total} /></div>
+            <div className="mt-6 flex justify-between border-t border-white/10 pt-6 text-2xl font-black"><span>Total</span><Price amount={submittedSummary?.total ?? total} /></div>
           </aside>
         </div>
       </div>
