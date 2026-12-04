@@ -48,9 +48,27 @@ export async function uploadPrivatePaymentProof(file: File, trackingCode: string
   return objectPath;
 }
 
-export async function createPaymentProofSignedUrl(objectPath: string, expiresIn = 300) {
-  if (!objectPath || objectPath.startsWith('http')) return objectPath;
-  const response = await fetch(`${supabaseUrl}/storage/v1/object/sign/payment-proofs/${objectPath}`, {
+export async function createPaymentProofSignedUrl(storedValue: string, expiresIn = 300) {
+  if (!storedValue) return '';
+
+  // Support both the new private object paths and legacy public URLs already
+  // stored in orders.payment_proof_url before the bucket is made private.
+  let objectPath = storedValue;
+  if (/^https?:\\/\\//i.test(storedValue)) {
+    try {
+      const parsed = new URL(storedValue);
+      const marker = '/storage/v1/object/public/payment-proofs/';
+      const markerIndex = parsed.pathname.indexOf(marker);
+      if (markerIndex < 0) return '';
+      objectPath = decodeURIComponent(parsed.pathname.slice(markerIndex + marker.length));
+    } catch {
+      return '';
+    }
+  }
+
+  if (!objectPath || objectPath.startsWith('/') || objectPath.includes('..')) return '';
+  const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+  const response = await fetch(`${supabaseUrl}/storage/v1/object/sign/payment-proofs/${encodedPath}`, {
     method: 'POST',
     headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ expiresIn }),
