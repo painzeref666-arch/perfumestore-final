@@ -151,7 +151,7 @@ export default function Header() {
             {moreOpen && (
               <div className="site-menu-dropdown absolute right-0 top-9 z-50 w-48 rounded-2xl border border-[#C5A46D]/45 bg-[#FFF9F2] p-2 shadow-2xl shadow-black/20 dark:bg-[#2A1016] dark:shadow-black/40">
                 {[
-                  ['Wishlist', '/wishlist'], ['Rewards', '/rewards'], ['Reviews', '/reviews'], ['Track Order', '/track'], ['Account', '/account'],
+                  ['Wishlist', '/wishlist'], ['Rewards', '/rewards'], ['Reviews', '/reviews'], ['Track Order', '/track'],
                 ].map(([label, href]) => (
                   <Link key={label} href={href} onClick={() => setMoreOpen(false)} className="site-menu-link block rounded-xl px-4 py-2.5 text-[#201b16]/90 transition hover:bg-[#8A0303]/20 hover:text-[#201b16] dark:text-[#f5f0e8]/80 dark:hover:bg-[#8A0303]/10 dark:hover:text-[#8A0303]">{label}</Link>
                 ))}
@@ -181,6 +181,20 @@ export default function Header() {
 
           {/* Theme Toggle */}
           <ThemeToggle />
+
+          {/* Direct customer account access */}
+          <Link
+            href="/account"
+            aria-label="My Account"
+            title="My Account"
+            className="navbar-icon flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-[#C5A46D]/70 px-2.5 md:px-3 text-[#700404] dark:text-[#F2D89D] hover:bg-[#8A0303]/10 transition-colors"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5" />
+            </svg>
+            <span className="hidden lg:inline whitespace-nowrap text-xs font-semibold">My Account</span>
+          </Link>
 
           {/* Cart */}
           <button
@@ -249,7 +263,6 @@ export default function Header() {
                 ['Rewards','/rewards'],
                 ['Reviews','/reviews'],
                 ['Track Order','/track'],
-                ['Account','/account'],
               ].map(([item, href]) => (
                 <Link key={item} href={href} onClick={() => setMenuOpen(false)} className="site-mobile-menu-link block rounded-xl px-4 py-3 text-base font-medium text-[#700404] transition hover:bg-[#8A0303]/10 hover:text-[#520303] dark:text-[#D4AF37] dark:hover:bg-[#D4AF37]/10 dark:hover:text-[#FFF2C2]">
                   {item}
