@@ -83,14 +83,16 @@ export async function POST(req: NextRequest) {
   const admin = await verifyAdminRequest(req);
   if (!admin.ok) return NextResponse.json({ data: null, error: admin.error }, { status: 401 });
   const body = await req.json().catch(() => ({}));
-  const row = body?.row || body;
-  if (!row?.id || !row?.name) return NextResponse.json({ data: null, error: 'Product id and name are required.' }, { status: 200 });
-  const cleanRow = { ...row, category: row.category || 'perfumes', active: row.active !== false };
+  const incoming = Array.isArray(body?.rows) ? body.rows : [body?.row || body];
+  if (!incoming.length || incoming.length > 250 || incoming.some((row: any) => !row?.id || !row?.name)) {
+    return NextResponse.json({ data: null, error: 'One to 250 valid products are required.' }, { status: 400 });
+  }
+  const cleanRows = incoming.map((row: any) => ({ ...row, category: row.category || 'perfumes', active: row.active !== false }));
   invalidateProductCache();
   return NextResponse.json(await adminSupabaseRest('products?on_conflict=id', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify(cleanRow),
+    body: JSON.stringify(cleanRows),
   }), { status: 200 });
 }
 

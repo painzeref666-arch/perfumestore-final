@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { supabase, isSupabaseConfigured, withTimeout } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useProducts, type ManagedProduct } from '@/context/ProductContext';
 
 type WishlistContextValue = {
@@ -16,22 +16,31 @@ type WishlistContextValue = {
 
 const C = createContext<WishlistContextValue | undefined>(undefined);
 const KEY = 'exousia-wishlist-v1';
-const WISHLIST_TIMEOUT_MS = 4500;
 
 function normalizeIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return Array.from(new Set(value.map((id) => String(id || '').trim()).filter(Boolean)));
 }
-
-function mergeIds(current: string[], next: string[]) {
-  return Array.from(new Set([...current, ...next].filter(Boolean)));
-}
-
 function readLocal(): string[] {
   try { return normalizeIds(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { return []; }
 }
 function writeLocal(ids: string[]) {
   try { localStorage.setItem(KEY, JSON.stringify(normalizeIds(ids))); } catch {}
+}
+async function getAccessToken() {
+  if (!supabase) return '';
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token || '';
+}
+async function wishlistRequest(path: string, token: string, init: RequestInit = {}) {
+  const response = await fetch(path, {
+    ...init,
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) },
+  });
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(json.error || 'Wishlist request failed.');
+  return json;
 }
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
@@ -39,38 +48,22 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
-  async function getUserId() {
-    if (!supabase) return '';
-    const { data } = await withTimeout(
-      supabase.auth.getUser(),
-      WISHLIST_TIMEOUT_MS,
-      'Wishlist session check'
-    );
-    return data.user?.id || '';
-  }
-
   const refreshWishlist = async () => {
-    const localIds = readLocal();
-    setWishlistIds(localIds);
-    setLoading(localIds.length === 0);
-
+    setLoading(true);
     try {
-      if (!isSupabaseConfigured || !supabase) return;
-
-      const userId = await getUserId();
-      if (!userId) return;
-
-      const { data, error } = await withTimeout(
-        supabase.from('wishlists').select('product_id').eq('user_id', userId),
-        WISHLIST_TIMEOUT_MS,
-        'Wishlist load'
-      );
-      if (error) throw error;
-
-      const remoteIds = normalizeIds((data || []).map((x: any) => x.product_id));
-      const mergedIds = mergeIds(localIds, remoteIds);
-      setWishlistIds(mergedIds);
-      writeLocal(mergedIds);
+      if (!isSupabaseConfigured || !supabase) {
+        setWishlistIds(readLocal());
+        return;
+      }
+      const token = await getAccessToken();
+      if (!token) {
+        setWishlistIds(readLocal());
+        return;
+      }
+      const result = await wishlistRequest('/api/account/wishlist', token);
+      const remoteIds = normalizeIds((result.data || []).map((item: any) => item.product_id));
+      setWishlistIds(remoteIds);
+      writeLocal(remoteIds);
     } catch {
       setWishlistIds(readLocal());
     } finally {
@@ -79,61 +72,43 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    refreshWishlist();
+    void refreshWishlist();
     if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange(() => refreshWishlist());
+    const { data } = supabase.auth.onAuthStateChange(() => { void refreshWishlist(); });
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const persistLocal = (ids: string[]) => {
-    const normalized = normalizeIds(ids);
-    setWishlistIds(normalized);
-    writeLocal(normalized);
-  };
-
   const removeFromWishlist = async (productId: string) => {
-    persistLocal(wishlistIds.filter((id) => id !== productId));
-
+    const next = wishlistIds.filter((id) => id !== productId);
+    setWishlistIds(next);
+    writeLocal(next);
     if (isSupabaseConfigured && supabase) {
       try {
-        const userId = await getUserId();
-        if (userId) {
-          await withTimeout(
-            supabase.from('wishlists').delete().eq('user_id', userId).eq('product_id', productId),
-            WISHLIST_TIMEOUT_MS,
-            'Wishlist remove'
-          );
-        }
-      } catch {
-        // Keep local wishlist usable even if the remote wishlist table is unavailable.
-      }
+        const token = await getAccessToken();
+        if (token) await wishlistRequest(`/api/account/wishlist?product_id=${encodeURIComponent(productId)}`, token, { method: 'DELETE' });
+      } catch { /* Local state remains usable; next refresh reconciles with server. */ }
     }
   };
 
   const toggleWishlist = async (productId: string) => {
-    const exists = wishlistIds.includes(productId);
-    if (exists) return removeFromWishlist(productId);
-
-    persistLocal(mergeIds(wishlistIds, [productId]));
-
+    if (wishlistIds.includes(productId)) return removeFromWishlist(productId);
+    const next = [...wishlistIds, productId];
+    setWishlistIds(next);
+    writeLocal(next);
     if (isSupabaseConfigured && supabase) {
       try {
-        const userId = await getUserId();
-        if (userId) {
-          await withTimeout(
-            supabase.from('wishlists').upsert({ user_id: userId, product_id: productId }),
-            WISHLIST_TIMEOUT_MS,
-            'Wishlist save'
-          );
-        }
-      } catch {
-        // Local save already succeeded, so the customer can keep using wishlist.
-      }
+        const token = await getAccessToken();
+        if (token) await wishlistRequest('/api/account/wishlist', token, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: productId }),
+        });
+      } catch { /* Local state remains usable; next refresh reconciles with server. */ }
     }
   };
 
   const wishlistProducts = useMemo(
-    () => activeProducts.filter((p) => wishlistIds.includes(p.id)),
+    () => activeProducts.filter((product) => wishlistIds.includes(product.id)),
     [activeProducts, wishlistIds]
   );
 
@@ -141,7 +116,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useWishlist() {
-  const c = useContext(C);
-  if (!c) throw new Error('useWishlist must be used inside WishlistProvider');
-  return c;
+  const context = useContext(C);
+  if (!context) throw new Error('useWishlist must be used inside WishlistProvider');
+  return context;
 }

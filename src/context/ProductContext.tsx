@@ -235,10 +235,15 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     if (isSupabaseConfigured && supabase) {
       invalidateProductClientCache();
       const rows = seed.map(productToRow);
-      const { error: dbError } = await withTimeout(supabase.from('products').upsert(rows), 25000, 'Products seed save');
-      if (dbError) {
-        setError(dbError.message);
-        throw dbError;
+      const response = await adminFetch('/api/admin/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.error) {
+        setError(result.error || 'Could not seed products.');
+        throw new Error(result.error || 'Could not seed products.');
       }
       await refreshProducts();
       return;

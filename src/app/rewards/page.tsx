@@ -26,13 +26,17 @@ export default function RewardsPage() {
         const userEmail = userData.user?.email || '';
         setEmail(userEmail);
         if (!userEmail) throw new Error('Login to view your personal rewards.');
-        const { data, error } = await withTimeout(
-          supabase.from('orders').select('*').eq('customer_email', userEmail).order('created_at', { ascending: false }).limit(50),
-          10000,
-          'Rewards orders lookup'
-        );
-        if (error) throw error;
-        if (active) setOrders((data || []) as Order[]);
+        const { data: sessionData } = await withTimeout(supabase.auth.getSession(), 5000, 'Rewards session check');
+        const accessToken = sessionData.session?.access_token;
+        if (!accessToken) throw new Error('Login to view your personal rewards.');
+        const response = await withTimeout(fetch('/api/account/rewards', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }), 10000, 'Rewards orders lookup');
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !Array.isArray(result.data)) throw new Error(result.error || 'Unable to load rewards yet.');
+        if (active) setOrders(result.data as Order[]);
       } catch (err: any) {
         if (active) setMessage(err?.message || 'Unable to load rewards yet.');
       } finally {

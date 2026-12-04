@@ -1,5 +1,3 @@
-import { supabase } from '@/lib/supabase';
-
 type CartLine = { product: { id: string; stock?: number }; quantity: number };
 
 export function computeShipping(subtotal: number, region: string) {
@@ -14,36 +12,23 @@ export function computeShipping(subtotal: number, region: string) {
 export async function validateCoupon(code: string, subtotal: number) {
   const normalized = code.trim().toUpperCase();
   if (!normalized) return { ok: false, discount: 0, message: '' };
-
-  if (supabase) {
-    const { data, error } = await supabase
-      .from('coupons')
-      .select('*')
-      .eq('code', normalized)
-      .eq('active', true)
-      .maybeSingle();
-
-    if (!error && data) {
-      const min = Number(data.min_subtotal || 0);
-      if (subtotal < min) return { ok: false, discount: 0, message: `Minimum order is ₱${min}.` };
-      const raw = data.type === 'percent' ? subtotal * (Number(data.value || 0) / 100) : Number(data.value || 0);
-      const discount = Math.min(subtotal, Math.round(raw));
-      return { ok: true, discount, message: `${normalized} applied.` };
-    }
-  }
-
-  if (normalized === 'WELCOME10') return { ok: true, discount: Math.round(subtotal * 0.1), message: 'WELCOME10 applied.' };
-  if (normalized === 'FREESHIP') return { ok: true, discount: 0, message: 'Free shipping coupon accepted.' };
-  return { ok: false, discount: 0, message: 'Coupon not found.' };
+  try {
+    const response = await fetch('/api/coupons/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ code: normalized, subtotal }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.ok && typeof result.ok === 'boolean') return result;
+  } catch {}
+  return { ok: false, discount: 0, message: 'Coupon validation is temporarily unavailable. Please try again.' };
 }
 
-export async function deductInventory(lines: CartLine[]) {
-  if (!supabase) return;
-  for (const line of lines) {
-    const current = Number(line.product.stock || 0);
-    const nextStock = Math.max(0, current - line.quantity);
-    await supabase.from('products').update({ stock: nextStock }).eq('id', line.product.id);
-  }
+// Inventory deduction must be performed by the server-side order/payment workflow.
+// This client helper is intentionally a no-op to prevent browser-side stock writes.
+export async function deductInventory(_lines: CartLine[]) {
+  return;
 }
 
 export function makeTrackingCode() {
