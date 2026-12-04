@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/admin-server';
+import { adminSupabaseRest } from '@/lib/supabase-admin';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -86,7 +87,7 @@ export async function POST(req: NextRequest) {
   if (!row?.id || !row?.name) return NextResponse.json({ data: null, error: 'Product id and name are required.' }, { status: 200 });
   const cleanRow = { ...row, category: row.category || 'perfumes', active: row.active !== false };
   invalidateProductCache();
-  return NextResponse.json(await supabaseRest('products?on_conflict=id', {
+  return NextResponse.json(await adminSupabaseRest('products?on_conflict=id', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify(cleanRow),
@@ -102,7 +103,7 @@ export async function DELETE(req: NextRequest) {
   const id = url.searchParams.get('id');
   if (!id) return NextResponse.json({ data: null, error: 'Product id is required.' }, { status: 200 });
   invalidateProductCache();
-  return NextResponse.json(await supabaseRest(`products?id=eq.${encodeURIComponent(id)}`, {
+  return NextResponse.json(await adminSupabaseRest(`products?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Prefer: 'return=minimal' },
   }), { status: 200 });

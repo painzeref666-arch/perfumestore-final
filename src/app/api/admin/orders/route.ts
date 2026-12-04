@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/admin-server';
+import { adminSupabaseRest, createPaymentProofSignedUrl } from '@/lib/supabase-admin';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -75,10 +76,8 @@ export async function GET(req: NextRequest) {
   const limit = Math.min(Number(url.searchParams.get('limit') || 100), 500);
   const publicLookup = Boolean(rawTracking || rawId);
 
-  if (!publicLookup) {
-    const admin = await verifyAdminRequest(req);
-    if (!admin.ok) return NextResponse.json({ data: [], error: admin.error }, { status: 401 });
-  }
+  const admin = publicLookup ? null : await verifyAdminRequest(req);
+  if (!publicLookup && !admin?.ok) return NextResponse.json({ data: [], error: admin?.error || 'Admin login required.' }, { status: 401 });
 
   let path = `orders?select=*&order=created_at.desc&limit=${limit}`;
 
@@ -97,7 +96,16 @@ export async function GET(req: NextRequest) {
     path = `orders?select=*&customer_phone=eq.${encodeURIComponent(phone)}&order=created_at.desc&limit=${limit}`;
   }
 
-  const result = await supabaseRest(path);
+  const result = admin
+    ? await adminSupabaseRest(path)
+    : await supabaseRest(path);
+  if (admin && Array.isArray(result.data)) {
+    for (const order of result.data) {
+      if (order.payment_proof_url && !String(order.payment_proof_url).startsWith('http')) {
+        order.payment_proof_url = await createPaymentProofSignedUrl(String(order.payment_proof_url), 300);
+      }
+    }
+  }
   return NextResponse.json(result, { status: 200 });
 }
 
@@ -115,7 +123,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ data: null, error: 'Valid UUID order id is required for updates.' }, { status: 200 });
   }
 
-  const result = await supabaseRest(`orders?id=eq.${encodeURIComponent(id)}`, {
+  const result = await adminSupabaseRest(`orders?id=eq.${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: JSON.stringify(changes),
   });
@@ -136,7 +144,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ data: null, error: 'Valid UUID order id is required for delete.' }, { status: 200 });
   }
 
-  const result = await supabaseRest(`orders?id=eq.${encodeURIComponent(id)}`, {
+  const result = await adminSupabaseRest(`orders?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
 

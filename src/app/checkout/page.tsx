@@ -128,23 +128,6 @@ export default function CheckoutPage() {
     reader.readAsDataURL(file);
   }
 
-  async function uploadPaymentProof(file: File, tracking: string) {
-    if (!isSupabaseConfigured || !supabase) return '';
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    const filePath = `proofs/${tracking}-${Date.now()}.${ext}`;
-    const { error: uploadError } = await withTimeout(
-      supabase.storage.from('payment-proofs').upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: true,
-        contentType: file.type || `image/${ext}`,
-      }),
-      12000,
-      'Payment proof upload'
-    );
-    if (uploadError) throw new Error(`Payment proof upload failed: ${uploadError.message}`);
-    const { data } = supabase.storage.from('payment-proofs').getPublicUrl(filePath);
-    return data.publicUrl;
-  }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -184,74 +167,41 @@ export default function CheckoutPage() {
       }));
 
       const code = makeTrackingCode();
-      let proofUrl = '';
-      if (needsProof && proofFile) proofUrl = await uploadPaymentProof(proofFile, code);
+      if (!isSupabaseConfigured || !supabase) {
+        throw new Error('Checkout is temporarily unavailable because the store database is not connected.');
+      }
+      const checkoutData = new FormData();
+      checkoutData.set('first_name', customer.first_name);
+      checkoutData.set('last_name', customer.last_name);
+      checkoutData.set('email', customer.email);
+      checkoutData.set('phone', customer.phone);
+      checkoutData.set('address', customer.address);
+      checkoutData.set('region', region);
+      checkoutData.set('payment_method', paymentMethod);
+      checkoutData.set('payment_reference', String(form.get('payment_reference') || ''));
+      checkoutData.set('items', JSON.stringify(orderItems));
+      checkoutData.set('shipping', String(shipping));
+      checkoutData.set('discount', String(appliedDiscount));
+      checkoutData.set('total', String(total));
+      if (proofFile) checkoutData.set('proof', proofFile);
 
-      const customerName = `${customer.first_name} ${customer.last_name}`.trim();
-      const paymentStatus = 'For Verification';
-      const orderStatus = 'pending';
+      const response = await fetch('/api/checkout', { method: 'POST', body: checkoutData });
+      const result = await response.json();
+      if (!response.ok || result.error || !result.data) {
+        throw new Error(result.error || 'Order save failed. Please try again.');
+      }
+      setOrderId(result.data.id || '');
+      setTrackingCode(result.data.tracking_code || '');
 
-      const orderPayload: any = {
-        // Legacy fields used by older Exousia builds
-        customer,
-        items: orderItems,
-        subtotal,
-        status: 'new',
-
-        // New admin order-management fields
-        customer_email: customer.email,
-        customer_name: customerName,
-        customer_phone: customer.phone,
-        customer_address: customer.address,
-        region,
-        shipping_method: region === 'NCR' ? 'Metro Manila standard' : `${region} standard`,
-        shipping_fee: shipping,
-        shipping,
-        discount: appliedDiscount,
-        coupon_code: coupon.trim().toUpperCase() || null,
-        total,
-        payment_method: paymentMethod,
-        payment_status: paymentStatus,
-        payment_reference: String(form.get('payment_reference') || ''),
-        payment_proof_url: proofUrl,
-        payment_note: 'Customer uploaded manual payment proof. Admin verification required.',
-        order_status: orderStatus,
-        tracking_code: code,
-        tracking_number: '',
-        inventory_deducted: false,
-      };
-
-      if (isSupabaseConfigured && supabase) {
-        const response = await withTimeout(supabase.from('orders').insert(orderPayload).select('id, tracking_code').single(), 12000, 'Order save');
-
-        if (response.error) {
-          setError(`Order save failed: ${response.error.message}`);
-          setLoading(false);
-          return;
-        }
-
-        setOrderId(response.data?.id || '');
-        setTrackingCode(response.data?.tracking_code || code);
-
-        // Notify the store owner using the saved order record; the API verifies it server-side.
-        try {
-          const notificationResponse = await fetch('/api/notifications/order-placed', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ trackingCode: response.data?.tracking_code || code }),
-          });
-          if (!notificationResponse.ok) console.warn('Order email notification was not sent.');
-        } catch (notificationError) {
-          console.warn('Order email notification failed:', notificationError);
-        }
-      } else {
-        const fakeId = `DEMO-${Date.now()}`;
-        setOrderId(fakeId);
-        setTrackingCode(code);
-        try {
-          const saved = JSON.parse(localStorage.getItem('perfumestore-demo-orders') || '[]');
-          localStorage.setItem('perfumestore-demo-orders', JSON.stringify([{ id: fakeId, tracking_code: code, ...orderPayload }, ...saved]));
-        } catch {}
+      try {
+        const notificationResponse = await fetch('/api/notifications/order-placed', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ trackingCode: result.data.tracking_code }),
+        });
+        if (!notificationResponse.ok) console.warn('Order email notification was not sent.');
+      } catch (notificationError) {
+        console.warn('Order email notification failed:', notificationError);
       }
 
       setSubmitted(true);
