@@ -3,7 +3,7 @@
 import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { isSupabaseConfigured, supabase, withTimeout } from '@/lib/supabase';
+import { supabase, withTimeout } from '@/lib/supabase';
 
 type Mode = 'login' | 'signup';
 
@@ -19,10 +19,6 @@ type OrderRow = {
   order_status?: string;
   status?: string;
   tracking_code?: string;
-  items?: any[];
-  shipping_fee?: number;
-  discount?: number;
-  customer_name?: string;
 };
 
 function getOrderEmail(order: OrderRow) {
@@ -80,23 +76,21 @@ function AccountPageContent() {
 
   async function loadOrdersForEmail(activeEmail: string) {
     if (!supabase || !activeEmail) return setOrders([]);
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
-      if (!token) return setOrders([]);
-      const response = await fetch('/api/account/orders', {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-      const json = await response.json();
-      if (!response.ok || json.error) {
-        setOrders([]);
-        return;
-      }
-      setOrders(Array.isArray(json.data) ? json.data : []);
-    } catch {
-      setOrders([]);
-    }
+
+    // Pull recent orders and filter client-side to support both old and new schemas:
+    // old: customer jsonb.email, new: customer_email text.
+    const { data } = await withTimeout(
+      supabase
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100),
+      6000,
+      'Account orders load'
+    ).catch(() => ({ data: [] as any[] }));
+
+    const filtered = (data || []).filter((order: OrderRow) => getOrderEmail(order) === activeEmail.toLowerCase());
+    setOrders(filtered);
   }
 
   async function loadSession() {
@@ -320,9 +314,6 @@ setUserEmail(activeEmail);
         <Link href="/" className="font-bold text-amber-800">← Back home</Link>
         <h1 className="mt-8 text-5xl font-black">Customer account</h1>
         <p className="mt-3 text-stone-600 dark:text-white/60">Create an account, login, and view order history. Admin accounts redirect automatically.</p>
-        <p className="mt-4 rounded-2xl bg-white p-4 text-sm font-bold dark:bg-white/5">
-          Status: {isSupabaseConfigured ? 'Supabase ready ✅' : 'Supabase not connected ❌'}
-        </p>
 
         {loading ? (
           <section className="mt-8 max-w-xl rounded-[2rem] bg-white p-6 shadow-sm dark:bg-white/5">
@@ -349,31 +340,16 @@ setUserEmail(activeEmail);
             <h3 className="mt-8 text-2xl font-black">Order history</h3>
             <div className="mt-4 space-y-3">
               {orders.map((order) => (
-                <article key={order.id} className="rounded-2xl border border-stone-200 p-5 dark:border-white/10">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-black uppercase tracking-[.2em] text-amber-700">Order tracking code</p>
-                      <p className="mt-1 break-all font-black">{order.tracking_code || order.id}</p>
-                      <p className="mt-1 text-xs text-stone-500 dark:text-white/50">{order.created_at ? new Date(order.created_at).toLocaleString() : 'Date unavailable'}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-black">₱{getOrderTotal(order).toLocaleString()}</p>
-                      <p className="text-xs text-stone-500 dark:text-white/50">{getOrderStatus(order)} · {order.payment_status || 'Pending payment'}</p>
-                    </div>
-                  </div>
-                  <div className="mt-4 space-y-2">
-                    {(Array.isArray(order.items) ? order.items : []).map((item: any, index: number) => (
-                      <div key={`${order.id}-${index}`} className="flex justify-between gap-3 text-sm">
-                        <span className="min-w-0">{item.product_name || item.name || 'Product'} · {item.size || ''} {item.concentration || ''} × {item.quantity || item.qty || 1}</span>
-                        <span className="shrink-0 font-bold">₱{Number(item.line_total ?? item.total ?? 0).toLocaleString()}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Link href={`/track?code=${encodeURIComponent(order.tracking_code || order.id)}`} className="inline-flex rounded-full bg-amber-800 px-5 py-3 text-sm font-black text-white">Track your order</Link>
-                    <Link href={`/invoice/${order.id}`} className="inline-flex rounded-full border border-stone-300 px-5 py-3 text-sm font-black dark:border-white/20">View invoice</Link>
-                  </div>
-                </article>
+                <Link
+                  key={order.id}
+                  href={`/track?code=${order.tracking_code || order.id}`}
+                  className="block rounded-2xl border border-stone-200 p-4 transition hover:border-amber-700 dark:border-white/10"
+                >
+                  <p className="font-black">{order.tracking_code || order.id}</p>
+                  <p className="text-sm text-stone-500 dark:text-white/50">
+                    Status: {getOrderStatus(order)} • Payment: {order.payment_status || 'pending'} • Total: ₱{getOrderTotal(order).toLocaleString()}
+                  </p>
+                </Link>
               ))}
               {orders.length === 0 && <p className="text-stone-500 dark:text-white/50">No orders yet.</p>}
             </div>

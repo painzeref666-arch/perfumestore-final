@@ -1320,7 +1320,7 @@ function OrdersPanel({
                 <button onClick={() => updateOrder(o.id, { status: 'delivered', order_status: 'delivered' } as Partial<OrderRow>)} className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-black text-white">Mark Delivered</button>
                 <button onClick={() => updateOrder(o.id, { status: 'cancelled', order_status: 'cancelled' } as Partial<OrderRow>)} className="rounded-full bg-[#8A0303] px-4 py-2 text-xs font-black text-white">Cancel Order</button>
                 <button onClick={() => deleteOrder(o.id)} disabled={savingId === o.id} className="rounded-full border border-[#8A0303]/50 px-4 py-2 text-xs font-black text-[#700404] disabled:cursor-wait disabled:opacity-60 dark:border-[#8A0303]/40 dark:text-[#F3D6DB]">Delete Test Order</button>
-                <Link href={`/invoice/${o.id}`} className="rounded-full border border-stone-300 px-4 py-2 text-xs font-black dark:border-white/10">Invoice / PDF</Link>
+                <Link href={`/invoice/${o.id}?from=admin`} className="rounded-full border border-stone-300 px-4 py-2 text-xs font-black dark:border-white/10">Invoice / PDF</Link>
                 <Link href={`/track?code=${o.tracking_code || o.tracking_number || o.id}`} className="rounded-full border border-blue-300 px-4 py-2 text-xs font-black text-blue-800 dark:border-blue-500/30 dark:text-blue-200">Customer tracking page</Link>
                 <Link href="/admin/notifications" className="rounded-full border border-amber-300 px-4 py-2 text-xs font-black text-amber-800 dark:border-amber-500/30 dark:text-amber-200">Notify Customer</Link>
                 {savingId === o.id && <span className="rounded-full bg-amber-100 px-4 py-2 text-xs font-black text-amber-800">Saving...</span>}

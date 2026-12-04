@@ -9,12 +9,17 @@ import { getCustomerAddress, getCustomerEmail, getCustomerName, getCustomerPhone
 export default function InvoicePage() {
   const params = useParams<{ id: string }>();
   const [order, setOrder] = useState<InvoiceOrder | null>(null);
+  const [fromAdmin, setFromAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [verificationRequired, setVerificationRequired] = useState(false);
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const id = decodeURIComponent(String(params?.id || ''));
+
+  useEffect(() => {
+    setFromAdmin(new URLSearchParams(window.location.search).get('from') === 'admin');
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -76,7 +81,7 @@ export default function InvoicePage() {
     <main className="min-h-screen bg-stone-100 px-4 py-8 text-stone-950 print:bg-white print:p-0">
       <style>{`@media print {.no-print{display:none!important}.invoice-card{box-shadow:none!important;border:0!important;border-radius:0!important}.print-break{break-inside:avoid}}`}</style>
       <div className="no-print mx-auto mb-6 flex max-w-4xl flex-wrap items-center justify-between gap-3">
-        <Link href="/admin" className="rounded-full border border-stone-300 bg-white px-5 py-3 text-sm font-black">← Back to Admin</Link>
+        <Link href={fromAdmin ? '/admin' : '/account'} className="rounded-full border border-stone-300 bg-white px-5 py-3 text-sm font-black">{fromAdmin ? '← Back to Admin' : '← Back to My Account'}</Link>
         <button onClick={() => window.print()} className="rounded-full bg-stone-950 px-6 py-3 text-sm font-black text-white">Print / Save as PDF</button>
       </div>
 

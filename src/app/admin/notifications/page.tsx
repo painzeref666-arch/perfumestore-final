@@ -109,7 +109,7 @@ export default function NotificationsPage() {
                   <div className="flex flex-wrap gap-3">
                     <a href={mailto(order)} className="rounded-full bg-amber-700 px-5 py-3 text-sm font-black text-white">Email</a>
                     <a href={whatsapp(order)} target="_blank" className="rounded-full border border-white/10 px-5 py-3 text-sm font-black text-white">WhatsApp</a>
-                    <Link href={`/invoice/${order.id}`} className="rounded-full border border-white/10 px-5 py-3 text-sm font-black text-white">Invoice</Link>
+                    <Link href={`/invoice/${order.id}?from=admin`} className="rounded-full border border-white/10 px-5 py-3 text-sm font-black text-white">Invoice</Link>
                   </div>
                 </div>
               </article>

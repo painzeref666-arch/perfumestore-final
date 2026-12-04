@@ -7,14 +7,6 @@ export const dynamic = 'force-dynamic';
 function clean(value: unknown, max = 500) {
   return String(value ?? '').trim().slice(0, max);
 }
-function normalizePhilippineMobile(value: unknown) {
-  const digits = String(value ?? '').replace(/\\D/g, '');
-  if (digits.startsWith('09') && digits.length === 11) return `+63${digits.slice(1)}`;
-  if (digits.startsWith('9') && digits.length === 10) return `+63${digits}`;
-  if (digits.startsWith('63') && digits.length === 12) return `+${digits}`;
-  if (digits.startsWith('0') && digits.length > 1) return `+63${digits.slice(1)}`;
-  return digits ? `+${digits}` : '';
-}
 function makeTrackingCode() {
   return `EXO-${crypto.randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`;
 }
@@ -28,7 +20,7 @@ export async function POST(req: NextRequest) {
     const first = clean(form.get('first_name'), 100);
     const last = clean(form.get('last_name'), 100);
     const email = clean(form.get('email'), 254).toLowerCase();
-    const phone = normalizePhilippineMobile(clean(form.get('phone'), 40));
+    const phone = clean(form.get('phone'), 40);
     const address = clean(form.get('address'), 1000);
     const region = clean(form.get('region'), 30);
     const paymentMethod = clean(form.get('payment_method'), 80);
