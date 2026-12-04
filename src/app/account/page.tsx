@@ -75,22 +75,43 @@ function AccountPageContent() {
   }
 
   async function loadOrdersForEmail(activeEmail: string) {
-    if (!supabase || !activeEmail) return setOrders([]);
+    if (!supabase || !activeEmail) {
+      setOrders([]);
+      return;
+    }
 
-    // Pull recent orders and filter client-side to support both old and new schemas:
-    // old: customer jsonb.email, new: customer_email text.
-    const { data } = await withTimeout(
-      supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(100),
-      6000,
-      'Account orders load'
-    ).catch(() => ({ data: [] as any[] }));
+    // Customer order history is fetched server-side. The API verifies the
+    // Supabase access token and returns only this account's customer-safe fields.
+    try {
+      const { data: sessionData } = await withTimeout(
+        supabase.auth.getSession(),
+        5000,
+        'Account session token'
+      );
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        setOrders([]);
+        return;
+      }
 
-    const filtered = (data || []).filter((order: OrderRow) => getOrderEmail(order) === activeEmail.toLowerCase());
-    setOrders(filtered);
+      const response = await withTimeout(
+        fetch('/api/account/orders', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }),
+        8000,
+        'Account orders load'
+      );
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !Array.isArray(result.data)) {
+        setOrders([]);
+        return;
+      }
+      setOrders(result.data as OrderRow[]);
+    } catch {
+      setOrders([]);
+    }
   }
 
   async function loadSession() {
