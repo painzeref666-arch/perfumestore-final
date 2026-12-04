@@ -16,10 +16,10 @@ export async function GET(req: NextRequest) {
   if (!isAdminSupabaseConfigured()) {
     return NextResponse.json({ error: 'Order history is temporarily unavailable.' }, { status: 503 });
   }
-  const token = (req.headers.get('authorization') || '').match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = (req.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return NextResponse.json({ error: 'Please sign in to view your orders.' }, { status: 401 });
 
-  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\\/$/, '');
+  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
   if (!base || !anon) return NextResponse.json({ error: 'Authentication service is unavailable.' }, { status: 503 });
 
