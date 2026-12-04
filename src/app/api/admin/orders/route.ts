@@ -74,10 +74,10 @@ export async function GET(req: NextRequest) {
   const email = (url.searchParams.get('email') || '').trim();
   const phone = (url.searchParams.get('phone') || '').trim();
   const limit = Math.min(Number(url.searchParams.get('limit') || 100), 500);
-  const publicLookup = Boolean(rawTracking || rawId);
-
-  const admin = publicLookup ? null : await verifyAdminRequest(req);
-  if (!publicLookup && !admin?.ok) return NextResponse.json({ data: [], error: admin?.error || 'Admin login required.' }, { status: 401 });
+  // This endpoint is admin-only. Customer tracking uses /api/order-lookup,
+  // which verifies both the tracking identifier and the customer's email/phone.
+  const admin = await verifyAdminRequest(req);
+  if (!admin.ok) return NextResponse.json({ data: [], error: admin.error || 'Admin login required.' }, { status: 401 });
 
   let path = `orders?select=*&order=created_at.desc&limit=${limit}`;
 
@@ -96,10 +96,8 @@ export async function GET(req: NextRequest) {
     path = `orders?select=*&customer_phone=eq.${encodeURIComponent(phone)}&order=created_at.desc&limit=${limit}`;
   }
 
-  const result = admin
-    ? await adminSupabaseRest(path)
-    : await supabaseRest(path);
-  if (admin && Array.isArray(result.data)) {
+  const result = await adminSupabaseRest(path);
+  if (Array.isArray(result.data)) {
     for (const order of result.data) {
       if (order.payment_proof_url && !String(order.payment_proof_url).startsWith('http')) {
         order.payment_proof_url = await createPaymentProofSignedUrl(String(order.payment_proof_url), 300);

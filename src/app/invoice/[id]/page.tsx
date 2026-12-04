@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
 import { getCustomerAddress, getCustomerEmail, getCustomerName, getCustomerPhone, invoiceNumber, money, orderDiscount, orderShipping, orderSubtotal, orderTotal, type InvoiceOrder } from '@/lib/order-utils';
 
 export default function InvoicePage() {
@@ -10,47 +11,64 @@ export default function InvoicePage() {
   const [order, setOrder] = useState<InvoiceOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const id = decodeURIComponent(String(params?.id || ''));
 
   useEffect(() => {
     let active = true;
-    const timer = window.setTimeout(() => {
-      if (active) {
-        setError('Invoice request timed out. Please go back to Admin and open the invoice again.');
-        setLoading(false);
-      }
-    }, 8000);
-
-    async function load() {
-      setLoading(true);
-      setError('');
+    async function loadAdminInvoice() {
       try {
-        let response = await fetch(`/api/admin/orders?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
-        let json = await response.json();
-        let foundOrder = Array.isArray(json.data) ? json.data[0] : null;
-
-        if (!foundOrder) {
-          response = await fetch(`/api/admin/orders?tracking_code=${encodeURIComponent(id)}`, { cache: 'no-store' });
-          json = await response.json();
-          foundOrder = Array.isArray(json.data) ? json.data[0] : null;
+        const sessionResult = supabase ? await supabase.auth.getSession() : null;
+        const token = sessionResult?.data.session?.access_token;
+        if (!token) {
+          if (active) { setVerificationRequired(true); setLoading(false); }
+          return;
         }
-
-        if (json.error) throw new Error(json.error);
-        if (active) setOrder(foundOrder as InvoiceOrder);
-      } catch (err: any) {
-        if (active) setError(err?.message || 'Invoice not found.');
+        const response = await fetch(`/api/admin/orders?id=${encodeURIComponent(id)}`, {
+          cache: 'no-store',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const json = await response.json();
+        const found = Array.isArray(json.data) ? json.data[0] : null;
+        if (response.ok && found) {
+          if (active) setOrder(found as InvoiceOrder);
+        } else if (response.status === 401) {
+          if (active) setVerificationRequired(true);
+        } else {
+          if (active) setVerificationRequired(true);
+        }
+      } catch {
+        if (active) setVerificationRequired(true);
       } finally {
-        window.clearTimeout(timer);
         if (active) setLoading(false);
       }
     }
-
-    load();
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
+    loadAdminInvoice();
+    return () => { active = false; };
   }, [id]);
+
+  async function verifyCustomerInvoice() {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch('/api/order-lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ identifier: id, email: customerEmail, phone: customerPhone }),
+      });
+      const json = await response.json();
+      if (!response.ok || !json.data) throw new Error(json.error || 'Invoice verification failed.');
+      setOrder(json.data as InvoiceOrder);
+      setVerificationRequired(false);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to verify this invoice.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const items = Array.isArray(order?.items) ? order!.items : [];
 
@@ -65,6 +83,17 @@ export default function InvoicePage() {
       <section className="invoice-card mx-auto max-w-4xl rounded-[2rem] bg-white p-8 shadow-xl print:max-w-none print:p-10">
         {loading ? (
           <p className="font-black">Loading invoice...</p>
+        ) : verificationRequired && !order ? (
+          <div className="mx-auto max-w-xl rounded-2xl bg-stone-50 p-6">
+            <h1 className="text-2xl font-black">Verify your order</h1>
+            <p className="mt-2 text-sm text-stone-600">For your privacy, enter the email address and phone number used when placing this order.</p>
+            {error && <p className="mt-4 rounded-xl bg-red-100 p-3 text-sm font-bold text-red-800">{error}</p>}
+            <div className="mt-5 grid gap-3">
+              <input type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} placeholder="Email address" className="rounded-xl border border-stone-300 px-4 py-3" />
+              <input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="Phone number" className="rounded-xl border border-stone-300 px-4 py-3" />
+              <button onClick={verifyCustomerInvoice} disabled={loading} className="rounded-full bg-stone-950 px-6 py-3 font-black text-white disabled:opacity-60">Verify & view invoice</button>
+            </div>
+          </div>
         ) : error || !order ? (
           <div className="rounded-2xl bg-[#F3D6DB] p-6 text-[#201B16]"><h1 className="text-2xl font-black">Invoice unavailable</h1><p className="mt-2 font-bold">{error || 'Order not found.'}</p></div>
         ) : (

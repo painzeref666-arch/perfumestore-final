@@ -41,15 +41,16 @@ const steps = [
 
 export default function TrackPage() {
   const [search, setSearch] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  async function searchOrders(value: string) {
+  async function searchOrders(value: string, customerEmail: string, customerPhone: string) {
     const cleanValue = value.trim();
-
-    if (!cleanValue) {
-      setMessage('Please enter your tracking code.');
+    if (!cleanValue || !customerEmail.trim() || !customerPhone.trim()) {
+      setMessage('Enter your tracking code, order email, and phone number to verify your order.');
       return;
     }
 
@@ -58,35 +59,27 @@ export default function TrackPage() {
     setOrders([]);
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 7000);
-
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
     try {
-      const response = await fetch(`/api/admin/orders?id=${encodeURIComponent(cleanValue)}`, {
+      const response = await fetch('/api/order-lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
         signal: controller.signal,
+        body: JSON.stringify({ identifier: cleanValue, email: customerEmail.trim(), phone: customerPhone.trim() }),
       });
-
       const json = await response.json();
-
-      if (json.error) {
-        setMessage(json.error);
+      if (!response.ok || json.error) {
+        setMessage(json.error || 'Unable to verify this order.');
         return;
       }
-
-      const rows = Array.isArray(json.data) ? json.data : [];
-
-      if (!rows.length) {
-        setMessage('No order found for that tracking code.');
+      if (!json.data) {
+        setMessage('No order found. Check your details and try again.');
         return;
       }
-
-      setOrders(rows);
+      setOrders([json.data]);
     } catch (error: any) {
-      if (error?.name === 'AbortError') {
-        setMessage('Tracking request timed out. Please try again.');
-      } else {
-        setMessage(error?.message || 'Unable to track order right now.');
-      }
+      setMessage(error?.name === 'AbortError' ? 'Tracking request timed out. Please try again.' : (error?.message || 'Unable to track order right now.'));
     } finally {
       window.clearTimeout(timeout);
       setLoading(false);
@@ -94,7 +87,7 @@ export default function TrackPage() {
   }
 
   function handleSearch() {
-    searchOrders(search);
+    searchOrders(search, email, phone);
   }
 
   useEffect(() => {
@@ -102,7 +95,6 @@ export default function TrackPage() {
     const initial = params.get('code') || params.get('tracking') || params.get('id') || '';
     if (!initial) return;
     setSearch(initial);
-    searchOrders(initial);
   }, []);
 
   return (
@@ -114,26 +106,15 @@ export default function TrackPage() {
           <p className="text-xs font-black uppercase tracking-[0.4em] text-amber-400">Exousia & Co.</p>
           <h1 className="mt-4 text-5xl font-black">Track your order</h1>
           <p className="mt-3 max-w-2xl text-sm text-white/70">
-            Enter your tracking code, order ID, email, or phone number to see your order timeline.
+            For your privacy, enter your tracking code together with the email address and phone number used at checkout.
           </p>
 
-          <div className="mt-7 flex flex-col gap-3 rounded-3xl bg-black/30 p-3 md:flex-row">
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') handleSearch();
-              }}
-              placeholder="Example: EXO-21879318"
-              className="min-h-12 flex-1 rounded-full border border-white/10 bg-black px-5 text-sm font-bold text-white outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleSearch}
-              disabled={loading}
-              className="rounded-full bg-amber-700 px-8 py-3 text-sm font-black text-white hover:bg-amber-600 disabled:cursor-wait disabled:opacity-70"
-            >
-              {loading ? 'Searching...' : 'Track order'}
+          <div className="mt-7 grid gap-3 rounded-3xl bg-black/30 p-4 md:grid-cols-2">
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tracking code or order ID" className="min-h-12 rounded-full border border-white/10 bg-black px-5 text-sm font-bold text-white outline-none" />
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email used at checkout" className="min-h-12 rounded-full border border-white/10 bg-black px-5 text-sm font-bold text-white outline-none" />
+            <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone number used at checkout" className="min-h-12 rounded-full border border-white/10 bg-black px-5 text-sm font-bold text-white outline-none md:col-span-2" />
+            <button type="button" onClick={handleSearch} disabled={loading} className="rounded-full bg-amber-700 px-8 py-3 text-sm font-black text-white hover:bg-amber-600 disabled:cursor-wait disabled:opacity-70 md:col-span-2">
+              {loading ? 'Verifying...' : 'Verify & track order'}
             </button>
           </div>
 
