@@ -54,7 +54,9 @@ export async function createPaymentProofSignedUrl(storedValue: string, expiresIn
   // Support both the new private object paths and legacy public URLs already
   // stored in orders.payment_proof_url before the bucket is made private.
   let objectPath = storedValue;
-  if (/^https?:\\/\\//i.test(storedValue)) {
+  
+if (/^https?:\/\//i.test(storedValue)) {
+
     try {
       const parsed = new URL(storedValue);
       const marker = '/storage/v1/object/public/payment-proofs/';
