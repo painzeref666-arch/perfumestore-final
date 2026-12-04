@@ -7,7 +7,8 @@ export const revalidate = 0;
 // Short server-side cache to avoid repeatedly transferring the full product
 // catalog from Supabase for visitors who request the API within this window.
 // This cache is process-local (best-effort on serverless deployments).
-const PRODUCT_CACHE_TTL_MS = 60_000;
+const PRODUCT_CACHE_TTL_MS = 20_000;
+const PRODUCT_CACHE_CONTROL = 'public, max-age=10, s-maxage=20, stale-while-revalidate=20';
 let productCache: { data: any; expiresAt: number } | null = null;
 function invalidateProductCache() { productCache = null; }
 
@@ -32,7 +33,6 @@ async function supabaseRest(path: string, init?: RequestInit) {
         apikey: key,
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
-        Prefer: 'return=representation,resolution=merge-duplicates',
         ...(init?.headers || {}),
       },
     });
@@ -52,7 +52,7 @@ export async function GET() {
   if (productCache && productCache.expiresAt > Date.now()) {
     return NextResponse.json(productCache.data, {
       status: 200,
-      headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60', 'X-Products-Cache': 'HIT' },
+      headers: { 'Cache-Control': PRODUCT_CACHE_CONTROL, 'X-Products-Cache': 'HIT' },
     });
   }
   const missing = getEnvError();
@@ -72,7 +72,7 @@ export async function GET() {
   if (!result.error && Array.isArray(result.data)) productCache = { data: result, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS };
   return NextResponse.json(result, {
     status: 200,
-    headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60', 'X-Products-Cache': 'MISS' },
+    headers: { 'Cache-Control': PRODUCT_CACHE_CONTROL, 'X-Products-Cache': 'MISS' },
   });
 }
 
@@ -86,7 +86,11 @@ export async function POST(req: NextRequest) {
   if (!row?.id || !row?.name) return NextResponse.json({ data: null, error: 'Product id and name are required.' }, { status: 200 });
   const cleanRow = { ...row, category: row.category || 'perfumes', active: row.active !== false };
   invalidateProductCache();
-  return NextResponse.json(await supabaseRest('products?on_conflict=id', { method: 'POST', body: JSON.stringify(cleanRow) }), { status: 200 });
+  return NextResponse.json(await supabaseRest('products?on_conflict=id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(cleanRow),
+  }), { status: 200 });
 }
 
 export async function DELETE(req: NextRequest) {
@@ -98,5 +102,8 @@ export async function DELETE(req: NextRequest) {
   const id = url.searchParams.get('id');
   if (!id) return NextResponse.json({ data: null, error: 'Product id is required.' }, { status: 200 });
   invalidateProductCache();
-  return NextResponse.json(await supabaseRest(`products?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }), { status: 200 });
+  return NextResponse.json(await supabaseRest(`products?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=minimal' },
+  }), { status: 200 });
 }

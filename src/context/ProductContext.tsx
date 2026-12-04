@@ -38,8 +38,8 @@ type ProductContextValue = {
 
 const C = createContext<ProductContextValue | undefined>(undefined);
 // Share the catalog payload across provider remounts in the same browser session.
-// This avoids repeated ~10 MB downloads during navigation within the cache window.
-const PRODUCT_CLIENT_CACHE_TTL_MS = 60_000;
+// This avoids repeated catalog downloads during navigation within the cache window.
+const PRODUCT_CLIENT_CACHE_TTL_MS = 20_000;
 let productClientCache: { products: ManagedProduct[]; expiresAt: number } | null = null;
 let productClientFetch: Promise<ManagedProduct[] | null> | null = null;
 function invalidateProductClientCache() { productClientCache = null; productClientFetch = null; }
