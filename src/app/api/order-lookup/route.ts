@@ -12,8 +12,25 @@ const invoiceFields = [
   'estimated_delivery', 'delivery_notes', 'shipping_method'
 ].join(',');
 
-function digits(value: unknown) {
-  return String(value ?? '').replace(/\D/g, '');
+function normalizePhone(value: unknown) {
+  const raw = String(value ?? '').trim();
+  const onlyDigits = raw.replace(/\D/g, '');
+
+  // Normalize Philippine mobile formats to the same canonical form:
+  // 09617432748, 639617432748, +639617432748, and 9617432748
+  // all become 639617432748.
+  if (onlyDigits.startsWith('09') && onlyDigits.length === 11) {
+    return `63${onlyDigits.slice(1)}`;
+  }
+  if (onlyDigits.startsWith('9') && onlyDigits.length === 10) {
+    return `63${onlyDigits}`;
+  }
+  if (onlyDigits.startsWith('63') && onlyDigits.length === 12) {
+    return onlyDigits;
+  }
+
+  // Preserve other country formats as digits-only.
+  return onlyDigits;
 }
 
 export async function POST(req: NextRequest) {
@@ -28,7 +45,7 @@ export async function POST(req: NextRequest) {
     if (!identifier || identifier.length > 100 || !/^[A-Za-z0-9-]+$/.test(identifier)) {
       return NextResponse.json({ error: 'Enter a valid tracking code or order ID.' }, { status: 400 });
     }
-    if (!/^\S+@\S+\.\S+$/.test(email) || digits(phone).length < 7) {
+    if (!/^\S+@\S+\.\S+$/.test(email) || normalizePhone(phone).length < 7) {
       return NextResponse.json({ error: 'Enter the email address and phone number used when placing the order.' }, { status: 400 });
     }
 
@@ -37,7 +54,7 @@ export async function POST(req: NextRequest) {
     const result = await adminSupabaseRest(`orders?select=${invoiceFields}&${filter}&customer_email=ilike.${encodeURIComponent(email)}&limit=1`);
     if (result.error) return NextResponse.json({ error: 'Unable to look up this order right now.' }, { status: 502 });
     const order = Array.isArray(result.data) ? result.data[0] : null;
-    if (!order || digits(order.customer_phone) !== digits(phone)) {
+    if (!order || normalizePhone(order.customer_phone) !== normalizePhone(phone)) {
       return NextResponse.json({ error: 'We could not verify an order with those details. Check your tracking code, email, and phone number.' }, { status: 404 });
     }
 
