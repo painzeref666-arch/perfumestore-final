@@ -710,21 +710,33 @@ export default function AdminDashboard() {
     });
   }
 
-  function startEditProduct(product: ManagedProduct) {
-    const category = getCategoryKey(product.category as string);
+  async function startEditProduct(product: ManagedProduct) {
+    let fullProduct = product;
+    try {
+      const response = await adminFetch(`/api/admin/products?id=${encodeURIComponent(product.id)}`, { cache: 'no-store' });
+      const json = await response.json();
+      if (!response.ok || json.error) throw new Error(json.error || 'Could not load product details.');
+      if (json.data && typeof json.data === 'object') {
+        fullProduct = { ...product, ...json.data, gallery_images: Array.isArray(json.data.gallery_images) ? json.data.gallery_images : [] };
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Could not load the complete product details.');
+      return;
+    }
+    const category = getCategoryKey(fullProduct.category as string);
     const variants = category === 'perfumes'
-      ? normalizeVariants(product.variants, Number(product.price) || 999)
-      : categoryVariants(product);
+      ? normalizeVariants(fullProduct.variants, Number(fullProduct.price) || 999)
+      : categoryVariants(fullProduct);
 
     setEditing({
-      ...product,
+      ...fullProduct,
       category,
       variants,
-      price: Number(product.price) || simpleVariantPrice(product),
-      size: category === 'perfumes' ? (product.size || '10ml') : (product.size || (variants[0] as any)?.label || 'Default'),
+      price: Number(fullProduct.price) || simpleVariantPrice(fullProduct),
+      size: category === 'perfumes' ? (fullProduct.size || '10ml') : (fullProduct.size || (variants[0] as any)?.label || 'Default'),
     });
-    setNotes((product.notes || []).join(', '));
-    setPreviewImage(product.image || '');
+    setNotes((fullProduct.notes || []).join(', '));
+    setPreviewImage(fullProduct.image || '');
     setImageStatus('');
   }
 

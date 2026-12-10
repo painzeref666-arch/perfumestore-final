@@ -34,11 +34,25 @@ export default function ProductDetailPage() {
   const isComingSoonPreview = Boolean(product?.upcoming_enabled === true && product?.active === false);
   const [selectedVariantKey, setSelectedVariantKey] = useState('');
   const [added, setAdded] = useState(false);
+  const [detailGallery, setDetailGallery] = useState<string[]>([]);
   const availableVariants = useMemo(() => product ? getAvailableVariantOptions(product) : [], [product]);
   const defaultVariant = useMemo(() => product ? getDefaultVariantOption(product) : null, [product]);
   const selectedVariant = availableVariants.find((option) => option.key === selectedVariantKey) || defaultVariant;
   const selectedSize = (selectedVariant?.size || '10ml') as SizeOption;
   const selectedConcentration = (selectedVariant?.concentration || 'EDP') as ConcentrationOption;
+  useEffect(() => {
+    let cancelled = false;
+    setDetailGallery([]);
+    if (!productId) return;
+    fetch(`/api/products/${encodeURIComponent(productId)}`)
+      .then((response) => response.ok ? response.json() : null)
+      .then((json) => {
+        if (!cancelled && Array.isArray(json?.data?.gallery_images)) setDetailGallery(json.data.gallery_images);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [productId]);
+
   useEffect(() => {
     if (!availableVariants.some((option) => option.key === selectedVariantKey)) {
       setSelectedVariantKey(defaultVariant?.key || '');
@@ -117,7 +131,7 @@ export default function ProductDetailPage() {
 
           <section className="grid gap-12 lg:grid-cols-2 lg:items-start">
             <div className="animate-[fadeIn_.7s_ease-out_both]">
-              <ProductGallery product={product as any} />
+              <ProductGallery product={{ ...(product as any), gallery_images: detailGallery }} />
             </div>
 
             <div className="animate-[slideUp_.7s_ease-out_.08s_both] lg:pt-5">

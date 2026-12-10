@@ -1,0 +1,27 @@
+EXOUSIA & CO. — PRODUCT EGRESS OPTIMIZATION PATCH
+
+What changed
+1. The public product catalog endpoint no longer selects gallery_images for every product.
+2. A new public endpoint, GET /api/products/[id], loads gallery_images for one product detail page only.
+3. The product detail page requests its gallery separately and continues to show the main product image if the gallery request fails.
+4. The admin product API supports GET /api/admin/products?id=PRODUCT_ID. This requires a verified admin session and returns the complete product row, including gallery_images.
+5. The Admin Dashboard now loads the full product row only when an admin clicks Edit, preserving existing gallery images when saving.
+
+Expected benefit
+The storefront catalog no longer transfers every product gallery array to every visitor. Gallery data is transferred only for the product being viewed, or when an authenticated admin edits that product. The exact egress reduction depends on actual gallery sizes and traffic.
+
+Files changed
+- src/app/api/admin/products/route.ts
+- src/app/api/products/[id]/route.ts (new)
+- src/app/products/[id]/page.tsx
+- src/app/admin/components/AdminDashboard.tsx
+
+Important validation status
+- Static source review completed.
+- A dependency install was attempted but timed out in this environment; node_modules was not available.
+- Therefore TypeScript check and Next.js production build have NOT been completed.
+- Do NOT deploy this ZIP to production yet. Run npm ci, npm run type-check, and npm run build locally first.
+- If checks pass, deploy to a preview environment first and test product listing, product detail gallery, admin product edit/save, variants/prices, cart, and checkout before production.
+
+Rollback
+Keep the original uploaded ZIP unchanged. If validation or preview testing fails, restore the original four source files from the original ZIP. No database schema or Supabase settings were changed by this patch.

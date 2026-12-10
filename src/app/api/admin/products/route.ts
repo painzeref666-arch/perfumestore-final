@@ -49,7 +49,25 @@ async function supabaseRest(path: string, init?: RequestInit) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const requestedId = new URL(req.url).searchParams.get('id');
+  if (requestedId) {
+    const admin = await verifyAdminRequest(req);
+    if (!admin.ok) return NextResponse.json({ data: null, error: admin.error }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+    const detailFields = [
+      'id', 'name', 'family', 'category', 'notes', 'price', 'size', 'image',
+      'gallery_images', 'rating', 'reviews', 'stock', 'tag', 'description',
+      'variants', 'promo', 'event', 'sale_price', 'active', 'hero_enabled',
+      'hero_badge', 'hero_title', 'hero_description', 'hero_button_text',
+      'hero_button_link', 'hero_order', 'upcoming_enabled', 'upcoming_badge',
+      'upcoming_description', 'upcoming_order',
+    ].join(',');
+    const detail = await adminSupabaseRest(`products?select=${detailFields}&id=eq.${encodeURIComponent(requestedId)}&limit=1`);
+    if (detail.error) return NextResponse.json({ data: null, error: detail.error }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+    const row = Array.isArray(detail.data) ? detail.data[0] || null : null;
+    return NextResponse.json({ data: row, error: row ? '' : 'Product not found.' }, { status: row ? 200 : 404, headers: { 'Cache-Control': 'no-store' } });
+  }
+
   if (productCache && productCache.expiresAt > Date.now()) {
     return NextResponse.json(productCache.data, {
       status: 200,
@@ -59,11 +77,11 @@ export async function GET() {
   const missing = getEnvError();
   if (missing) return NextResponse.json({ data: [], error: missing }, { status: 200 });
 
-  // Request only fields used by the storefront/admin product model and cap the
-  // response to a reasonable catalog size instead of SELECT * / 500 rows.
+  // Request only fields needed for catalog cards and cap the response. Product
+  // gallery arrays are loaded separately for a single product detail or admin edit.
   const fields = [
     'id', 'name', 'family', 'category', 'notes', 'price', 'size', 'image',
-    'gallery_images', 'rating', 'reviews', 'stock', 'tag', 'description',
+    'rating', 'reviews', 'stock', 'tag', 'description',
     'variants', 'promo', 'event', 'sale_price', 'active', 'hero_enabled',
     'hero_badge', 'hero_title', 'hero_description', 'hero_button_text',
     'hero_button_link', 'hero_order', 'upcoming_enabled', 'upcoming_badge',
