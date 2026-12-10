@@ -1,0 +1,33 @@
+name: Process approved Exousia social posts
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exousia-social-post-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish-due-posts:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call production publisher
+        env:
+          SOCIAL_PUBLISH_CRON_SECRET: ${{ secrets.SOCIAL_PUBLISH_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SOCIAL_PUBLISH_CRON_SECRET" ]; then
+            echo "Missing SOCIAL_PUBLISH_CRON_SECRET repository secret."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --retry 2 --retry-delay 3 \
+            -H "Authorization: Bearer $SOCIAL_PUBLISH_CRON_SECRET" \
+            "https://exousiaandco.com/api/cron/social-posts"
