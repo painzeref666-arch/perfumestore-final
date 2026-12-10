@@ -73,8 +73,22 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refreshWishlist();
+
     if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange(() => { void refreshWishlist(); });
+
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      // Refresh only when the user's authentication state actually changes.
+      // Token refreshes can happen when a browser tab becomes active again;
+      // they do not require another Wishlist API request.
+      if (
+        event === 'SIGNED_IN' ||
+        event === 'SIGNED_OUT' ||
+        event === 'USER_UPDATED'
+      ) {
+        void refreshWishlist();
+      }
+    });
+
     return () => data.subscription.unsubscribe();
   }, []);
 
