@@ -13,7 +13,7 @@ import type { SizeOption, ConcentrationOption } from '@/data/products';
 const families = ['All', 'Amber', 'Floral', 'Woody', 'Fresh', 'Oud', 'Citrus', 'Skin Care', 'Makeup', 'Body Care', 'Wellness'];
 
 type Product = ReturnType<typeof useProducts>['activeProducts'][number];
-type CategoryKey = 'perfumes' | 'cosmetics' | 'wellness';
+type CategoryKey = 'perfumes' | 'cosmetics' | 'wellness' | 'accessories';
 
 const categoryCopy: Record<CategoryKey, { eyebrow: string; title: string; description: string; empty: string }> = {
   perfumes: {
@@ -34,11 +34,17 @@ const categoryCopy: Record<CategoryKey, { eyebrow: string; title: string; descri
     description: 'Shop self-care, body care, and wellness products with inventory, wishlist, and checkout support.',
     empty: 'No wellness products yet. Add wellness products in Admin and set category to wellness.',
   },
+  accessories: {
+    eyebrow: 'Accessories Collection',
+    title: 'The finishing touches',
+    description: 'Explore fragrance accessories and everyday essentials selected to complement your personal rituals.',
+    empty: 'No accessories yet. Add products in Admin and set category to accessories.',
+  },
 };
 
 function productCategory(product: Product): CategoryKey {
   const category = String(product.category || 'perfumes').toLowerCase();
-  if (category === 'cosmetics' || category === 'wellness') return category;
+  if (category === 'cosmetics' || category === 'wellness' || category === 'accessories') return category;
   return 'perfumes';
 }
 
@@ -61,13 +67,15 @@ function ProductCard({ product }: { product: Product }) {
   const price = isPerfume
     ? (selectedVariant?.price || getLowestVariantPrice(product))
     : Number(product.price || 0);
-  const productType = category === 'cosmetics' ? 'Beauty' : category === 'wellness' ? 'Wellness' : concentration;
-  const detailLabel = category === 'cosmetics' ? 'Shade / finish' : category === 'wellness' ? 'Benefit / variant' : 'Variation';
+  const productType = category === 'cosmetics' ? 'Beauty' : category === 'wellness' ? 'Wellness' : category === 'accessories' ? 'Accessory' : concentration;
+  const detailLabel = category === 'cosmetics' ? 'Shade / finish' : category === 'wellness' ? 'Benefit / variant' : category === 'accessories' ? 'Accessory type' : 'Variation';
   const detailValue = category === 'cosmetics'
     ? (product.size || product.notes.slice(0, 2).join(' / ') || 'Standard')
     : category === 'wellness'
       ? (product.size || product.family || 'Daily care')
-      : concentration;
+      : category === 'accessories'
+        ? (product.size || product.family || 'Everyday essential')
+        : concentration;
 
   return (
     <article className="product-card group relative overflow-hidden rounded-[1.65rem] border border-[#C5A46D]/70 bg-[#FFFCF8] p-3.5 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-amber-900/10 dark:border-[#C5A46D]/70 dark:bg-[#700404]">

@@ -87,20 +87,23 @@ export default function ProductDetailPage() {
     );
   }
 
-  const category = product.category === 'cosmetics' || product.category === 'wellness' ? product.category : 'perfumes';
+  const category = product.category === 'cosmetics' || product.category === 'wellness' || product.category === 'accessories' ? product.category : 'perfumes';
   const isPerfume = category === 'perfumes';
   const isCosmetics = category === 'cosmetics';
   const isWellness = category === 'wellness';
+  const isAccessories = category === 'accessories';
   const price = isPerfume ? (selectedVariant?.price || getLowestVariantPrice(product)) : Number(product.price || 0);
-  const notes = product.notes?.length ? product.notes : product.family ? [product.family] : [isCosmetics ? 'Beauty essential' : isWellness ? 'Self-care essential' : 'Signature scent'];
-  const productKindLabel = isCosmetics ? 'Cosmetic Type' : isWellness ? 'Wellness Type' : 'Scent Family';
-  const variantLabel = isCosmetics ? 'Shade / Finish' : isWellness ? 'Variant / Benefit' : 'Variation';
-  const storyLabel = isCosmetics ? 'Beauty Details' : isWellness ? 'Wellness Details' : 'Fragrance Story';
+  const notes = product.notes?.length ? product.notes : product.family ? [product.family] : [isCosmetics ? 'Beauty essential' : isWellness ? 'Self-care essential' : isAccessories ? 'Everyday accessory' : 'Signature scent'];
+  const productKindLabel = isCosmetics ? 'Cosmetic Type' : isWellness ? 'Wellness Type' : isAccessories ? 'Accessory Type' : 'Scent Family';
+  const variantLabel = isCosmetics ? 'Shade / Finish' : isWellness ? 'Variant / Benefit' : isAccessories ? 'Style / Material' : 'Variation';
+  const storyLabel = isCosmetics ? 'Beauty Details' : isWellness ? 'Wellness Details' : isAccessories ? 'Accessory Details' : 'Fragrance Story';
   const fallbackDescription = isCosmetics
     ? 'A beauty essential made for polished everyday confidence.'
     : isWellness
       ? 'A self-care product made for daily balance and premium wellness.'
-      : 'A premium fragrance selected for everyday confidence and special moments.';
+      : isAccessories
+        ? 'A thoughtfully selected accessory to complement your everyday routine.'
+        : 'A premium fragrance selected for everyday confidence and special moments.';
 
   async function handleCheckout() {
     const currentProduct = product!;
@@ -174,10 +177,10 @@ export default function ProductDetailPage() {
                   </>
                 ) : (
                   <>
-                    <InfoCard label={productKindLabel} value={product.family || (isCosmetics ? 'Cosmetics' : 'Wellness')} />
+                    <InfoCard label={productKindLabel} value={product.family || (isCosmetics ? 'Cosmetics' : isWellness ? 'Wellness' : 'Accessories')} />
                     <InfoCard label={variantLabel} value={product.size || notes.slice(0, 2).join(' · ') || 'Standard'} />
                     <InfoCard label={isCosmetics ? 'Finish / Flavor' : 'Benefits'} value={notes.slice(0, 3).join(' · ')} />
-                    <InfoCard label="Category" value={isCosmetics ? 'Cosmetics' : 'Wellness'} />
+                    <InfoCard label="Category" value={isCosmetics ? 'Cosmetics' : isWellness ? 'Wellness' : 'Accessories'} />
                   </>
                 )}
               </div>

@@ -118,7 +118,7 @@ export default function Header() {
   return (
     <header className="site-header fixed top-0 left-0 w-full z-[100] px-3 md:px-6 pt-2">
       <div className="site-announcement mx-auto max-w-7xl rounded-t-xl bg-[#8A0303] px-4 py-1.5 text-center text-[9px] font-semibold uppercase tracking-[.26em] text-white sm:text-[10px]">
-        Fragrance · Beauty · Wellness &nbsp; <span className="text-[#E8C982]">A scent for every story</span>
+        Fragrance · Beauty · Wellness · Accessories &nbsp; <span className="text-[#E8C982]">A scent for every story</span>
       </div>
       <div
         className={`site-navbar max-w-7xl mx-auto flex items-center justify-between bg-[#FFF9F2]/95 dark:bg-[#270C12]/96 backdrop-blur-xl border border-[#C5A46D]/65 border-t-0 rounded-b-2xl px-4 md:px-8 py-3 transition-all duration-500 ${
@@ -142,6 +142,7 @@ export default function Header() {
           <Link href="/perfumes" className="whitespace-nowrap hover:text-[#FFF2C2] transition-colors">Perfumes</Link>
           <Link href="/cosmetics" className="whitespace-nowrap hover:text-[#FFF2C2] transition-colors">Cosmetics</Link>
           <Link href="/wellness" className="whitespace-nowrap hover:text-[#FFF2C2] transition-colors">Wellness</Link>
+          <Link href="/accessories" className="whitespace-nowrap hover:text-[#FFF2C2] transition-colors">Accessories</Link>
           <Link href="/quiz" className="whitespace-nowrap hover:text-[#FFF2C2] transition-colors">Scent Quiz</Link>
           <Link href="/#scents" className="whitespace-nowrap hover:text-[#FFF2C2] transition-colors">Scent Families</Link>
           <div className="relative">
@@ -257,6 +258,7 @@ export default function Header() {
                 ['Perfumes','/perfumes'],
                 ['Cosmetics','/cosmetics'],
                 ['Wellness','/wellness'],
+                ['Accessories','/accessories'],
                 ['Scent Quiz','/quiz'],
                 ['Scent Families','/#scents'],
                 ['Wishlist','/wishlist'],

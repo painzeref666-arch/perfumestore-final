@@ -3,7 +3,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProductBrowser from '@/components/shop/ProductBrowser';
 
-type CategoryKey = 'perfumes' | 'cosmetics' | 'wellness';
+type CategoryKey = 'perfumes' | 'cosmetics' | 'wellness' | 'accessories';
 
 const hero: Record<CategoryKey, { eyebrow: string; title: string; description: string; image: string }> = {
   perfumes: {
@@ -23,6 +23,12 @@ const hero: Record<CategoryKey, { eyebrow: string; title: string; description: s
     title: 'Make a little room for yourself.',
     description: 'Thoughtful self-care and wellness essentials for the rituals that bring you back to balance.',
     image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?q=80&w=1200&auto=format&fit=crop',
+  },
+  accessories: {
+    eyebrow: 'Exousia Accessories',
+    title: 'The finishing touch to every ritual.',
+    description: 'Discover thoughtful fragrance and lifestyle accessories, from travel atomizers to elegant organizers and everyday essentials.',
+    image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?q=80&w=1200&auto=format&fit=crop',
   },
 };
 
@@ -51,7 +57,7 @@ export default function CategoryLandingPage({ category }: { category: CategoryKe
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
             <div className="absolute bottom-4 left-4 z-[2] max-w-[calc(100%-2rem)] rounded-xl border border-[#C5A46D]/65 bg-[#FFF9F2]/95 px-4 py-3 shadow-lg dark:bg-[#2A1016]/95">
               <p className="text-[9px] font-bold uppercase tracking-[.22em] text-[#8A0303] dark:text-[#E0C27A]">{isPerfume ? 'The signature collection' : 'Thoughtfully selected'}</p>
-              <p className="mt-1 font-serif text-lg text-[#321C1D] dark:text-[#FFF8F0]">{category === 'perfumes' ? 'Make it yours.' : category === 'cosmetics' ? 'Beauty, your way.' : 'A softer daily ritual.'}</p>
+              <p className="mt-1 font-serif text-lg text-[#321C1D] dark:text-[#FFF8F0]">{category === 'perfumes' ? 'Make it yours.' : category === 'cosmetics' ? 'Beauty, your way.' : category === 'wellness' ? 'A softer daily ritual.' : 'The details matter.'}</p>
             </div>
           </div>
         </section>

@@ -1,0 +1,13 @@
+EXOUSIA & CO. — ACCESSORIES CATEGORY UPDATE
+
+Changes:
+- Added Accessories to desktop and mobile navigation after Wellness.
+- Added /accessories collection route and dedicated collection copy.
+- Added Accessories as an Admin product category.
+- Accessories use regular product pricing and generic accessory details; perfume concentration/size selectors are not shown on the storefront.
+- Added accessory-specific product detail labels and descriptions.
+
+Important:
+- No database schema migration is included. The existing product category field is stored as text and already supports category values.
+- Existing products and data are not modified. To populate the collection, add a product in Admin and choose Accessories.
+- Test locally before deploying. This archive excludes .git, .next, node_modules, .vercel, and environment files.

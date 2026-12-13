@@ -123,10 +123,20 @@ const CATEGORY_META = {
     defaultNotes: 'Lavender, Relaxing, Daily Care',
     defaultVariants: ['Default'],
   },
+  accessories: {
+    familyLabel: 'Accessory type',
+    notesLabel: 'Material / Color / Style, separated by comma',
+    variantTitle: 'Accessory options',
+    description: 'Use accessory-specific details such as material, color, style, or pack size. No EDP/EDT/Extrait options.',
+    kindLabel: 'Accessory option',
+    defaultFamily: 'Fragrance Accessories',
+    defaultNotes: 'Travel, Organizer, Everyday Essential',
+    defaultVariants: ['Default'],
+  },
 } as const;
 
 function getCategoryKey(category?: string) {
-  return category === 'cosmetics' || category === 'wellness' ? category : 'perfumes';
+  return category === 'cosmetics' || category === 'wellness' || category === 'accessories' ? category : 'perfumes';
 }
 
 function simpleVariantPrice(product: ManagedProduct) {
@@ -954,7 +964,7 @@ export default function AdminDashboard() {
                   variants: nextCategory === 'perfumes' ? normalizeVariants(editing.variants, editing.price) : categoryVariants({ ...editing, category: nextCategory }),
                 });
                 if (!notes) setNotes(meta.defaultNotes);
-              }} className="mt-2 w-full rounded-2xl border border-stone-200 bg-white px-4 py-3 outline-none focus:border-amber-700 dark:border-white/10 dark:bg-black/20"><option value="perfumes">Perfumes</option><option value="cosmetics">Cosmetics</option><option value="wellness">Wellness</option></select></label>
+              }} className="mt-2 w-full rounded-2xl border border-stone-200 bg-white px-4 py-3 outline-none focus:border-amber-700 dark:border-white/10 dark:bg-black/20"><option value="perfumes">Perfumes</option><option value="cosmetics">Cosmetics</option><option value="wellness">Wellness</option><option value="accessories">Accessories</option></select></label>
               <Field label={CATEGORY_META[getCategoryKey(editing.category as string)].familyLabel} value={editing.family} onChange={(v) => setEditing({ ...editing, family: v })} />
               <Field label="Stock" type="number" value={String(editing.stock || '')} onChange={(v) => setEditing({ ...editing, stock: Number(v) })} />
               <Field label="Rating" type="number" value={String(editing.rating || 5)} onChange={(v) => setEditing({ ...editing, rating: Number(v) })} />
