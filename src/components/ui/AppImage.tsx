@@ -14,7 +14,7 @@ interface AppImageProps {
     placeholder?: 'blur' | 'empty';
     blurDataURL?: string;
     fill?: boolean;
-    /** Shows the full image over a softly blurred, enlarged copy to fill empty frame space. */
+    /** Retained for backwards compatibility with existing call sites. */
     smartFill?: boolean;
     sizes?: string;
     onClick?: () => void;
@@ -35,7 +35,7 @@ const AppImage = memo(function AppImage({
     placeholder = 'empty',
     blurDataURL,
     fill = false,
-    smartFill = false,
+    smartFill: _smartFill = false,
     sizes,
     onClick,
     fallbackSrc = '/assets/images/no_image.png',
@@ -45,19 +45,17 @@ const AppImage = memo(function AppImage({
     ...props
 }: AppImageProps) {
     const [imageSrc, setImageSrc] = useState(src);
-    const [isLoading, setIsLoading] = useState(true);
     const [hasError, setHasError] = useState(false);
 
     useEffect(() => {
         setImageSrc(src || fallbackSrc);
         setHasError(false);
-        setIsLoading(true);
     }, [src, fallbackSrc]);
 
-    // Let Next.js optimize HTTP(S) images so remote originals (including Supabase Storage)
-    // are fetched server-side and cached instead of repeatedly downloaded at full size.
-    // Keep data/blob URLs unoptimized because the optimizer cannot process them.
-    const isRemoteOrDataUrl = useMemo(() => typeof imageSrc === 'string' && (imageSrc.startsWith('data:') || imageSrc.startsWith('blob:')), [imageSrc]);
+    const isRemoteOrDataUrl = useMemo(
+        () => typeof imageSrc === 'string' && (imageSrc.startsWith('data:') || imageSrc.startsWith('blob:')),
+        [imageSrc]
+    );
     const resolvedUnoptimized = unoptimized || isRemoteOrDataUrl;
 
     const handleError = useCallback(() => {
@@ -65,52 +63,30 @@ const AppImage = memo(function AppImage({
             setImageSrc(fallbackSrc);
             setHasError(true);
         }
-        setIsLoading(false);
     }, [hasError, imageSrc, fallbackSrc]);
-
-    const handleLoad = useCallback(() => {
-        setIsLoading(false);
-        setHasError(false);
-    }, []);
-
-    const imageClassName = useMemo(() => {
-        const classes = [className];
-        if (isLoading) classes.push('bg-gray-200');
-        if (onClick) classes.push('cursor-pointer hover:opacity-90 transition-opacity duration-200');
-        return classes.filter(Boolean).join(' ');
-    }, [className, isLoading, onClick]);
 
     const imageProps = useMemo(() => {
         const baseProps: any = {
             src: imageSrc,
             alt,
-            className: imageClassName,
+            className: [className, onClick ? 'cursor-pointer' : ''].filter(Boolean).join(' '),
             quality,
             placeholder,
             unoptimized: resolvedUnoptimized,
             onError: handleError,
-            onLoad: handleLoad,
             onClick,
         };
 
-        if (priority) {
-            baseProps.priority = true;
-        } else {
-            baseProps.loading = loading;
-        }
+        if (priority) baseProps.priority = true;
+        else baseProps.loading = loading;
 
-        if (blurDataURL && placeholder === 'blur') {
-            baseProps.blurDataURL = blurDataURL;
-        }
-
+        if (blurDataURL && placeholder === 'blur') baseProps.blurDataURL = blurDataURL;
         return baseProps;
-    }, [imageSrc, alt, imageClassName, quality, placeholder, blurDataURL, resolvedUnoptimized, priority, loading, handleError, handleLoad, onClick]);
+    }, [imageSrc, alt, className, quality, placeholder, resolvedUnoptimized, priority, loading, handleError, blurDataURL, onClick]);
 
     if (fill) {
         return (
-            <div className="relative h-full w-full overflow-hidden" style={{ width: '100%', height: '100%', background: '#16090b' }}>
-                {/* Duplicate blurred image layer disabled to avoid a second source download. */}
-
+            <div className="relative h-full w-full overflow-hidden" style={{ width: '100%', height: '100%', background: 'transparent' }}>
                 <Image
                     {...imageProps}
                     fill
