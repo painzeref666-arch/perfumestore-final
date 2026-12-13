@@ -95,14 +95,11 @@ export default function HomePage() {
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {categories.map((cat) => <Link key={cat.title} href={cat.href} className="home-card home-category-card group relative isolate min-h-[260px] overflow-hidden rounded-2xl border border-[#C5A46D]/50 bg-[#24211e] md:min-h-[310px]">
             <div className="absolute inset-0 -z-10">
-              {cat.title === 'Accessories' ? (
-                <>
-                  <img src={cat.image} alt="" aria-hidden="true" className="h-full w-full scale-110 object-cover opacity-35 blur-xl" />
-                  <img src={cat.image} alt={cat.title} className="absolute inset-0 h-full w-full object-contain object-center transition duration-700 group-hover:scale-[1.02]" />
-                </>
-              ) : (
-                <img src={cat.image} alt={cat.title} className="h-full w-full object-cover transition duration-700 group-hover:scale-105"/>
-              )}
+              <img
+                src={cat.image}
+                alt={cat.title}
+                className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10"/>
             </div>
             <div className="flex h-full min-h-[260px] flex-col justify-end p-5 md:min-h-[310px]"><p className="text-[10px] font-semibold uppercase tracking-[.3em] text-[#E0C27A]">{cat.eyebrow}</p><h2 className="mt-2 font-serif text-3xl text-white">{cat.title}</h2><p className="mt-2 max-w-xs text-sm leading-6 text-white/75">{cat.description}</p><span className="mt-5 inline-flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.2em] text-[#E0C27A]">Explore <span className="transition group-hover:translate-x-1">→</span></span></div>
