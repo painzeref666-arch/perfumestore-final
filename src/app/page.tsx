@@ -15,7 +15,7 @@ const categories = [
   { title: 'Perfumes', href: '/perfumes', eyebrow: 'Signature scents', description: 'Find a fragrance that feels unmistakably yours.', image: '/assets/images/exousia-originals-hero.webp' },
   { title: 'Cosmetics', href: '/cosmetics', eyebrow: 'Beauty essentials', description: 'Beauty essentials for everyday confidence.', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=1200&auto=format&fit=crop' },
   { title: 'Wellness', href: '/wellness', eyebrow: 'Self-care rituals', description: 'Thoughtful essentials for moments of care.', image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?q=80&w=1200&auto=format&fit=crop' },
-  { title: 'Accessories', href: '/accessories', eyebrow: 'The finishing touch', description: 'Thoughtful accessories for your fragrance ritual.', image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?q=80&w=1200&auto=format&fit=crop' },
+  { title: 'Accessories', href: '/accessories', eyebrow: 'The finishing touch', description: 'Style, Beauty & Everyday Essentials.', image: '/assets/images/accessories-collection.webp' },
   { title: 'Event Scents', href: '#event-scents', eyebrow: 'A scent experience', description: 'Bring our portable Perfume Bar to your celebration.', image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=1200&auto=format&fit=crop' },
 ];
 
