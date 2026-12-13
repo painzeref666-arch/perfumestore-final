@@ -27,8 +27,8 @@ const hero: Record<CategoryKey, { eyebrow: string; title: string; description: s
   accessories: {
     eyebrow: 'Exousia Accessories',
     title: 'The finishing touch to every ritual.',
-    description: 'Discover thoughtful fragrance and lifestyle accessories, from travel atomizers to elegant organizers and everyday essentials.',
-    image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?q=80&w=1200&auto=format&fit=crop',
+    description: 'Discover thoughtfully selected accessories and everyday essentials that bring style, beauty, and personality to your daily life.',
+    image: '/assets/images/accessories-collection.webp',
   },
 };
 
