@@ -15,6 +15,7 @@ const categories = [
   { title: 'Perfumes', href: '/perfumes', eyebrow: 'Signature scents', description: 'Find a fragrance that feels unmistakably yours.', image: '/assets/images/exousia-originals-hero.webp' },
   { title: 'Cosmetics', href: '/cosmetics', eyebrow: 'Beauty essentials', description: 'Beauty essentials for everyday confidence.', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=1200&auto=format&fit=crop' },
   { title: 'Wellness', href: '/wellness', eyebrow: 'Self-care rituals', description: 'Thoughtful essentials for moments of care.', image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?q=80&w=1200&auto=format&fit=crop' },
+  { title: 'Accessories', href: '/accessories', eyebrow: 'The finishing touch', description: 'Thoughtful accessories for your fragrance ritual.', image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?q=80&w=1200&auto=format&fit=crop' },
   { title: 'Event Scents', href: '#event-scents', eyebrow: 'A scent experience', description: 'Bring our portable Perfume Bar to your celebration.', image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=1200&auto=format&fit=crop' },
 ];
 
@@ -91,7 +92,7 @@ export default function HomePage() {
       {/* Curated shopping paths */}
       <section className="bg-[#EFE5D9] px-5 py-12 dark:bg-[#271017] md:px-8 md:py-16">
         <div className="mx-auto mb-7 flex max-w-7xl items-end justify-between"><div><p className="text-[10px] font-semibold uppercase tracking-[.35em] text-[#8A0303] dark:text-[#E0C27A]">Curated for every moment</p><p className="mt-2 font-serif text-3xl text-[#2E1A1B] dark:text-[#F7F0E8] md:text-4xl">A world of Exousia</p></div><span className="hidden text-xs uppercase tracking-[.22em] text-[#78665C] dark:text-white/50 sm:block">Discover your ritual&nbsp; ↗</span></div>
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {categories.map((cat) => <Link key={cat.title} href={cat.href} className="home-card home-category-card group relative isolate min-h-[260px] overflow-hidden rounded-2xl border border-[#C5A46D]/50 bg-[#24211e] md:min-h-[310px]">
             <div className="absolute inset-0 -z-10"><img src={cat.image} alt={cat.title} className="h-full w-full object-cover transition duration-700 group-hover:scale-105"/><div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10"/></div>
             <div className="flex h-full min-h-[260px] flex-col justify-end p-5 md:min-h-[310px]"><p className="text-[10px] font-semibold uppercase tracking-[.3em] text-[#E0C27A]">{cat.eyebrow}</p><h2 className="mt-2 font-serif text-3xl text-white">{cat.title}</h2><p className="mt-2 max-w-xs text-sm leading-6 text-white/75">{cat.description}</p><span className="mt-5 inline-flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.2em] text-[#E0C27A]">Explore <span className="transition group-hover:translate-x-1">→</span></span></div>
