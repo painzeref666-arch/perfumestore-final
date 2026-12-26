@@ -34,6 +34,28 @@ export type Product = {
   hero_order?: number;
 };
 
+/** Infer a display audience from explicit wording in product details.
+ * Ambiguous descriptions fall back to Unisex; an explicitly saved audience can override this.
+ */
+export function inferProductAudience(product: Partial<Product> & { promo?: string; event?: string }): ProductAudience {
+  const text = [
+    product.name,
+    product.family,
+    product.tag,
+    product.description,
+    product.promo,
+    product.event,
+    ...(product.notes || []),
+  ].filter(Boolean).join(' ').toLowerCase();
+
+  if (/\b(unisex|gender[-\s]?neutral|for all genders|all genders|shared fragrance)\b/.test(text)) return 'unisex';
+  const forWomen = /\b(for women|women'?s|womens|feminine|for her|ladies|female)\b/.test(text);
+  const forMen = /\b(for men|men'?s|mens|masculine|for him|gentleman|gents|male)\b/.test(text);
+  if (forWomen === forMen) return 'unisex';
+  return forWomen ? 'women' : 'men';
+}
+
+
 export const sizes: SizeOption[] = ['10ml', '15ml', '50ml', '85ml'];
 export const concentrations: ConcentrationOption[] = ['EDP', 'Extrait', 'EDT'];
 
