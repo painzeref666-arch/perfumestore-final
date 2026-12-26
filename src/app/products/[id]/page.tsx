@@ -7,7 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Price from '@/components/Price';
 import type { ConcentrationOption, SizeOption } from '@/data/products';
-import { getAvailableVariantOptions, getDefaultVariantOption, getLowestVariantPrice, useProducts } from '@/context/ProductContext';
+import { getAvailableVariantOptions, getDefaultVariantOption, getLowestVariantPrice, PREORDER_LEAD_TIME, useProducts } from '@/context/ProductContext';
 import { useCart } from '@/context/CartContext';
 import WishlistButton from '@/components/shop/WishlistButton';
 import ProductGallery from '@/components/shop/ProductGallery';
@@ -153,7 +153,7 @@ export default function ProductDetailPage() {
                 <StarRating rating={product.rating} />
                 <span className="font-black">{Number(product.rating || 5).toFixed(1)}</span>
                 <span className="text-white/40">({product.reviews || 0} reviews)</span>
-                <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-black text-amber-200">Stock: {product.stock}</span>
+                <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-black text-amber-200">{Number(product.stock || 0) <= 0 ? `Pre-order · ${PREORDER_LEAD_TIME}` : `Stock: ${product.stock}`}</span>
               </div>
 
               {product.event && <div className="mt-6 rounded-3xl border border-amber-400/30 bg-amber-500/10 p-4 font-bold text-amber-100">{product.event}</div>}
@@ -217,8 +217,8 @@ export default function ProductDetailPage() {
               {!isComingSoonPreview && (
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                   <WishlistButton productId={product.id} className="h-14 w-full text-2xl sm:w-16" />
-                  <button onClick={handleAdd} disabled={product.stock <= 0 || (isPerfume && availableVariants.length === 0)} className="flex-1 rounded-2xl bg-amber-600 px-7 py-4 font-black text-white transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50">
-                    {added ? 'Added to Cart ✓' : <>Add to Cart — <Price amount={price} /></>}
+                  <button onClick={handleAdd} disabled={isPerfume && availableVariants.length === 0} className="flex-1 rounded-2xl bg-amber-600 px-7 py-4 font-black text-white transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50">
+                    {added ? 'Added to Cart ✓' : <>{Number(product.stock || 0) <= 0 ? 'Pre-order' : 'Add to Cart'} — <Price amount={price} /></>}
                   </button>
                   <button onClick={handleCheckout} disabled={product.stock <= 0 || (isPerfume && availableVariants.length === 0)} className="rounded-2xl border border-white/15 bg-white/5 px-7 py-4 text-center font-black transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50">Buy Now / Checkout</button>
                 </div>
@@ -242,7 +242,7 @@ export default function ProductDetailPage() {
 
         </div>
       </main>
-      {!isComingSoonPreview && <StickyMobileAddToCart price={price} disabled={product.stock <= 0 || (isPerfume && availableVariants.length === 0)} added={added} onAdd={handleAdd} />}
+      {!isComingSoonPreview && <StickyMobileAddToCart price={price} preorder={Number(product.stock || 0) <= 0} disabled={isPerfume && availableVariants.length === 0} added={added} onAdd={handleAdd} />}
       <Footer />
     </>
   );
