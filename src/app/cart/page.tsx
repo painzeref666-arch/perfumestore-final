@@ -29,6 +29,7 @@ export default function CartPage() {
                       <p className="text-sm text-stone-500 dark:text-white/50">
                         {[item.size, item.concentration, ...item.product.notes.slice(0, 2)].filter(Boolean).join(' / ')}
                       </p>
+                      {item.isPreorder && <p className="mt-2 text-sm font-black text-amber-800 dark:text-amber-300">Pre-order · 7–10 days</p>}
                     </div>
                     <Price amount={item.lineTotal} className="font-black" />
                   </div>
