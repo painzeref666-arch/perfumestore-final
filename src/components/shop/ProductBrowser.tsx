@@ -7,7 +7,7 @@ import CurrencySelector from '@/components/CurrencySelector';
 import Price from '@/components/Price';
 import AddToCartButton from '@/components/shop/AddToCartButton';
 import WishlistButton from '@/components/shop/WishlistButton';
-import { getAvailableVariantOptions, getDefaultVariantOption, getLowestVariantPrice, useProducts } from '@/context/ProductContext';
+import { getAvailableVariantOptions, getDefaultVariantOption, getLowestVariantPrice, PREORDER_LEAD_TIME, useProducts } from '@/context/ProductContext';
 import type { SizeOption, ConcentrationOption } from '@/data/products';
 
 const families = ['All', 'Amber', 'Floral', 'Woody', 'Fresh', 'Oud', 'Citrus', 'Skin Care', 'Makeup', 'Body Care', 'Wellness'];
@@ -136,7 +136,7 @@ function ProductCard({ product }: { product: Product }) {
         )}
 
         <div className="mt-6 flex items-center justify-between gap-3">
-          <p className="text-xs font-bold text-[#655238] dark:text-[#D6B36A]/85">{product.stock} stocks - {product.reviews} reviews</p>
+          <p className="text-xs font-bold text-[#655238] dark:text-[#D6B36A]/85">{Number(product.stock || 0) <= 0 ? `Pre-order · ${PREORDER_LEAD_TIME}` : `${product.stock} in stock · ${product.reviews} reviews`}</p>
           <AddToCartButton
             productId={product.id}
             size={isPerfume ? size : '10ml'}
@@ -144,7 +144,7 @@ function ProductCard({ product }: { product: Product }) {
             disabled={isPerfume && availableVariants.length === 0}
             className="rounded-full border border-[#8A0303] bg-[#8A0303] px-5 py-3 text-sm font-semibold text-white transition hover:border-[#700404] hover:bg-[#700404] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Add to Cart
+            {Number(product.stock || 0) <= 0 ? 'Pre-order' : 'Add to Cart'}
           </AddToCartButton>
         </div>
       </div>
@@ -205,7 +205,7 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
         <select value={stock} onChange={(event) => setStock(event.target.value)} className="rounded-full border border-[#D3C2B1] bg-[#FFFCF8] px-5 py-3 text-[#362322] outline-none focus:border-[#8A0303] dark:border-[#65414A] dark:bg-[#1D0B10] dark:text-[#FFF9F2]">
           <option value="all">All stock</option>
           <option value="in">In stock</option>
-          <option value="out">Out of stock</option>
+          <option value="out">Pre-order</option>
         </select>
         <select value={sort} onChange={(event) => setSort(event.target.value)} className="rounded-full border border-[#D3C2B1] bg-[#FFFCF8] px-5 py-3 text-[#362322] outline-none focus:border-[#8A0303] dark:border-[#65414A] dark:bg-[#1D0B10] dark:text-[#FFF9F2]">
           <option value="featured">Featured</option>
