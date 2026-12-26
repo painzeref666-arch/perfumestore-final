@@ -38,6 +38,12 @@ export type Product = {
  * Ambiguous descriptions fall back to Unisex; an explicitly saved audience can override this.
  */
 export function inferProductAudience(product: Partial<Product> & { promo?: string; event?: string }): ProductAudience {
+  // An audience explicitly selected and saved by an admin must take precedence
+  // over wording-based inference used for older products without this field.
+  if (product.audience === 'men' || product.audience === 'women' || product.audience === 'unisex') {
+    return product.audience;
+  }
+
   const text = [
     product.name,
     product.family,
