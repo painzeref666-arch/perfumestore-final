@@ -8,7 +8,7 @@ import Price from '@/components/Price';
 import AddToCartButton from '@/components/shop/AddToCartButton';
 import WishlistButton from '@/components/shop/WishlistButton';
 import { getAvailableVariantOptions, getDefaultVariantOption, getLowestVariantPrice, PREORDER_LEAD_TIME, useProducts } from '@/context/ProductContext';
-import type { SizeOption, ConcentrationOption } from '@/data/products';
+import { inferProductAudience, type SizeOption, type ConcentrationOption } from '@/data/products';
 
 const audienceLabels = { men: 'For Men', women: 'For Women', unisex: 'Unisex' } as const;
 const families = ['All', 'Amber', 'Floral', 'Woody', 'Fresh', 'Oud', 'Citrus', 'Skin Care', 'Makeup', 'Body Care', 'Wellness'];
@@ -68,6 +68,7 @@ function ProductCard({ product }: { product: Product }) {
   const price = isPerfume
     ? (selectedVariant?.price || getLowestVariantPrice(product))
     : Number(product.price || 0);
+  const audience = isPerfume ? product.audience || inferProductAudience(product) : null;
   const productType = category === 'cosmetics' ? 'Beauty' : category === 'wellness' ? 'Wellness' : category === 'accessories' ? 'Accessory' : concentration;
   const detailLabel = category === 'cosmetics' ? 'Shade / finish' : category === 'wellness' ? 'Benefit / variant' : category === 'accessories' ? 'Accessory type' : 'Variation';
   const detailValue = category === 'cosmetics'
@@ -93,7 +94,7 @@ function ProductCard({ product }: { product: Product }) {
             <Link href={`/products/${product.id}`} className="text-[#362322] transition-colors hover:text-[#8A0303] dark:text-[#FFF4E8] dark:hover:text-[#E0C27A]">
               <h2 className="font-serif text-xl font-semibold tracking-tight">{product.name}</h2>
             </Link>
-            <p className="mt-1 text-sm font-semibold text-[#75551D] dark:text-[#D6B36A]">{product.family} - {productType}{isPerfume && product.audience ? ` · ${audienceLabels[product.audience]}` : ''}</p>
+            <p className="mt-1 text-sm font-semibold text-[#75551D] dark:text-[#D6B36A]">{product.family} - {productType}{audience ? ` · ${audienceLabels[audience]}` : ''}</p>
           </div>
           <Price amount={price} className="text-xl font-black text-[#6B4B16] dark:text-[#E0C27A]" />
         </div>
@@ -172,7 +173,7 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
         const inFamily = family === 'All' || product.family === family;
         const inStock = stock === 'all' || (stock === 'in' ? (product.stock || 0) > 0 : (product.stock || 0) <= 0);
         const matchesQuery = !normalizedQuery || [product.name, product.family, product.description, product.category, ...product.notes].join(' ').toLowerCase().includes(normalizedQuery);
-        const matchesAudience = audience === 'all' || (productCategory(product) === 'perfumes' && product.audience === audience);
+        const matchesAudience = audience === 'all' || (productCategory(product) === 'perfumes' && (product.audience || inferProductAudience(product)) === audience);
         return inFamily && inStock && matchesQuery && matchesAudience;
       })
       .sort((a, b) => {
