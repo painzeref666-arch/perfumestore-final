@@ -64,6 +64,8 @@ const blank: ManagedProduct = {
   name: '',
   family: 'Floral',
   category: 'perfumes',
+  audience: null,
+  best_seller: false,
   notes: [],
   price: 999,
   size: '10ml',
@@ -770,6 +772,8 @@ export default function AdminDashboard() {
         id,
         notes: notes.split(',').map((n) => n.trim()).filter(Boolean),
         category,
+        audience: category === 'perfumes' ? editing.audience || null : null,
+        best_seller: category === 'perfumes' && editing.best_seller === true,
         price: category === 'perfumes'
           ? simpleVariantPrice({ ...editing, variants } as ManagedProduct)
           : variants[0].prices['10ml'],
@@ -854,6 +858,8 @@ export default function AdminDashboard() {
         id: p.id,
         name: p.name,
         category: p.category || 'perfumes',
+        audience: p.audience || '',
+        best_seller: Boolean(p.best_seller),
         family: p.family,
         status: p.active === false ? 'Hidden' : 'Active',
         stock: Number(p.stock || 0),
@@ -869,7 +875,7 @@ export default function AdminDashboard() {
         price_50ml_edt: Number(p.variants?.find((v) => v.concentration === 'EDT')?.prices?.['50ml'] || 0),
       };
     });
-    downloadCsv(`exousia-products-${new Date().toISOString().slice(0, 10)}.csv`, rows, ['id', 'name', 'category', 'family', 'status', 'stock', 'promo', 'event', 'hero_enabled', 'hero_order', 'main_image', 'gallery_images', 'price_10ml_edp', 'price_85ml_edp', 'price_50ml_extrait', 'price_50ml_edt']);
+    downloadCsv(`exousia-products-${new Date().toISOString().slice(0, 10)}.csv`, rows, ['id', 'name', 'category', 'audience', 'best_seller', 'family', 'status', 'stock', 'promo', 'event', 'hero_enabled', 'hero_order', 'main_image', 'gallery_images', 'price_10ml_edp', 'price_85ml_edp', 'price_50ml_extrait', 'price_50ml_edt']);
   }
 
   if (!logged) {
@@ -972,6 +978,7 @@ export default function AdminDashboard() {
               <Field label="Rating" type="number" value={String(editing.rating || 5)} onChange={(v) => setEditing({ ...editing, rating: Number(v) })} />
               <Field label="Reviews" type="number" value={String(editing.reviews || 0)} onChange={(v) => setEditing({ ...editing, reviews: Number(v) })} />
             </div>
+            {getCategoryKey(editing.category as string) === 'perfumes' && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="block text-sm font-bold text-stone-500 dark:text-white/50">Audience<select value={editing.audience || ''} onChange={(e) => setEditing({ ...editing, audience: (e.target.value || null) as ManagedProduct['audience'] })} className="mt-2 w-full rounded-2xl border border-stone-200 bg-white px-4 py-3 outline-none focus:border-amber-700 dark:border-white/10 dark:bg-black/20"><option value="">Not set</option><option value="men">For Men</option><option value="women">For Women</option><option value="unisex">Unisex</option></select></label><label className="flex items-center gap-3 rounded-2xl border border-stone-200 px-4 py-3 text-sm font-bold dark:border-white/10"><input type="checkbox" checked={editing.best_seller === true} onChange={(e) => setEditing({ ...editing, best_seller: e.target.checked })} className="h-4 w-4 accent-amber-700" />Show in Best Sellers</label></div>}
             <p className="mt-4 rounded-2xl bg-amber-100 p-3 text-xs font-bold text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">Category setup: {CATEGORY_META[getCategoryKey(editing.category as string)].description}</p>
             <div className="mt-5 min-w-0 rounded-[1.5rem] border border-stone-200 p-3 dark:border-white/10 sm:rounded-[2rem] sm:p-4">
               <h3 className="font-black">Product images</h3>
@@ -1387,7 +1394,7 @@ function ProductTable({ products, editing, deleteProduct }: { products: ManagedP
           <div key={p.id} className="admin-product-row border-b border-stone-100 dark:border-white/5">
             <div className="admin-product-row-scroll overflow-x-auto overflow-y-hidden px-4 py-2" style={{ scrollbarColor: 'var(--admin-scroll-thumb) var(--admin-scroll-track)' }}>
               <div className={`grid ${columns} min-w-[1390px] items-center gap-0 py-2 text-xs xl:text-sm`}>
-                <div className="py-2 pr-4"><div className="flex items-center gap-3"><img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" /><div className="min-w-0"><p className="font-black">{p.name}</p><p className="text-xs text-stone-600">{p.family} • {p.category || 'perfumes'}</p></div></div></div>
+                <div className="py-2 pr-4"><div className="flex items-center gap-3"><img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" /><div className="min-w-0"><p className="font-black">{p.name}</p><p className="text-xs text-stone-600">{p.family} • {p.category || 'perfumes'}{p.category === 'perfumes' && p.audience ? ` • ${p.audience === 'men' ? 'For Men' : p.audience === 'women' ? 'For Women' : 'Unisex'}` : ''}</p>{p.best_seller && <span className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-1 text-[10px] font-black uppercase text-amber-900">Best Seller</span>}</div></div></div>
                 <div className="pr-4">
                   <div className="flex flex-wrap gap-1">
                     <span className={`rounded-full px-3 py-1 text-xs font-black ${p.hero_enabled ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500'}`}>{p.hero_enabled ? `Hero #${p.hero_order || 0}` : 'Not hero'}</span>
