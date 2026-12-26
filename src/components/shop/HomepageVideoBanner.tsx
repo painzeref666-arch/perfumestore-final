@@ -82,7 +82,7 @@ export default function HomepageVideoBanner() {
 
         </div>
 
-        <div className="relative mx-auto flex min-h-[220px] w-full max-w-[420px] items-center justify-center overflow-hidden rounded-[1.4rem] border border-[#C5A46D]/65 bg-[#1E090D] shadow-2xl shadow-[#3A1715]/20 sm:min-h-[280px] lg:min-h-[350px]">
+        <div className={`relative mx-auto flex w-full max-w-[420px] items-center justify-center overflow-hidden rounded-[1.4rem] border border-[#C5A46D]/65 bg-[#1E090D] shadow-2xl shadow-[#3A1715]/20 ${media?.media_type === 'image' ? '' : 'min-h-[220px] sm:min-h-[280px] lg:min-h-[350px]'}`}>
 
           {media ? (
             media.media_type === 'video' ? (
