@@ -95,7 +95,7 @@ function ProductCard({ product }: { product: Product }) {
               <h2 className="font-serif text-xl font-semibold tracking-tight">{product.name}</h2>
             </Link>
             <p className="mt-1 text-sm font-semibold text-[#75551D] dark:text-[#D6B36A]">{product.family} - {productType}</p>
-            {audience && <span className="mt-2 inline-flex rounded-full bg-[#8A0303] px-3 py-1 text-[10px] font-black uppercase tracking-[.12em] text-white shadow-sm">{audienceLabels[audience]}</span>}
+            {audience && <span className="audience-badge mt-2 inline-flex rounded-full bg-[#8A0303] px-3 py-1 text-[10px] font-black uppercase tracking-[.12em] text-white shadow-sm">{audienceLabels[audience]}</span>}
           </div>
           <Price amount={price} className="text-xl font-black text-[#6B4B16] dark:text-[#E0C27A]" />
         </div>

@@ -445,6 +445,7 @@ body { background: var(--background) !important; color: var(--foreground) !impor
 :root.dark body main, :root.dark body footer, :root.dark body aside { background-color: #000 !important; color: #D4AF37 !important; }
 :root:not(.dark) body :is(h1,h2,h3,h4,h5,h6,p,a,label,small,strong,em,li,dt,dd,th,td,legend,summary,span,button) { color: #8A0303 !important; }
 :root.dark body :is(h1,h2,h3,h4,h5,h6,p,a,label,small,strong,em,li,dt,dd,th,td,legend,summary,span,button) { color: #D4AF37 !important; }
+:root:not(.dark) body .audience-badge, :root.dark body .audience-badge { color: #FFF9F2 !important; }
 html:not(.dark) body [class*='border'] { border-color: rgba(185, 28, 28, .72) !important; }
 html:not(.dark) body [class*='border'][class*='rounded-'] { box-shadow: 0 0 0 1px rgba(185, 28, 28, .16), 0 0 12px rgba(220, 38, 38, .24); }
 html.dark body [class*='border'] { border-color: rgba(212, 175, 55, .78) !important; }
