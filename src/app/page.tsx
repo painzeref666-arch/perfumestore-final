@@ -221,7 +221,7 @@ export default function HomePage() {
           </div>
 
           <div className="relative z-10 min-w-0">
-            <div className="event-scents-visual relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-white/15 p-2 shadow-[0_24px_70px_rgba(0,0,0,.4)] sm:p-3">
+            <div className={`event-scents-visual relative mx-auto flex items-center justify-center overflow-hidden rounded-[1.5rem] border border-white/15 p-2 shadow-[0_24px_70px_rgba(0,0,0,.4)] sm:p-3 ${eventMedia?.media_type === 'image' ? 'w-fit max-w-full' : 'aspect-[4/3] w-full'}`}>
               {eventMedia ? (
                 eventMedia.media_type === 'video' ? (
                   <video
@@ -239,7 +239,7 @@ export default function HomePage() {
                     src={eventMedia.file_url}
                     alt={eventMedia.title || 'Event Scents promotional image'}
                     loading="lazy"
-                    className="relative z-10 h-full w-full rounded-[1rem] object-contain"
+                    className="relative z-10 block max-h-[520px] max-w-full rounded-[1rem] object-contain"
                   />
                 )
               ) : (
