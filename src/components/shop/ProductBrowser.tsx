@@ -10,6 +10,7 @@ import WishlistButton from '@/components/shop/WishlistButton';
 import { getAvailableVariantOptions, getDefaultVariantOption, getLowestVariantPrice, PREORDER_LEAD_TIME, useProducts } from '@/context/ProductContext';
 import type { SizeOption, ConcentrationOption } from '@/data/products';
 
+const audienceLabels = { men: 'For Men', women: 'For Women', unisex: 'Unisex' } as const;
 const families = ['All', 'Amber', 'Floral', 'Woody', 'Fresh', 'Oud', 'Citrus', 'Skin Care', 'Makeup', 'Body Care', 'Wellness'];
 
 type Product = ReturnType<typeof useProducts>['activeProducts'][number];
@@ -92,7 +93,7 @@ function ProductCard({ product }: { product: Product }) {
             <Link href={`/products/${product.id}`} className="text-[#362322] transition-colors hover:text-[#8A0303] dark:text-[#FFF4E8] dark:hover:text-[#E0C27A]">
               <h2 className="font-serif text-xl font-semibold tracking-tight">{product.name}</h2>
             </Link>
-            <p className="mt-1 text-sm font-semibold text-[#75551D] dark:text-[#D6B36A]">{product.family} - {productType}</p>
+            <p className="mt-1 text-sm font-semibold text-[#75551D] dark:text-[#D6B36A]">{product.family} - {productType}{isPerfume && product.audience ? ` · ${audienceLabels[product.audience]}` : ''}</p>
           </div>
           <Price amount={price} className="text-xl font-black text-[#6B4B16] dark:text-[#E0C27A]" />
         </div>
@@ -158,6 +159,7 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
   const [family, setFamily] = useState('All');
   const [sort, setSort] = useState('featured');
   const [stock, setStock] = useState('all');
+  const [audience, setAudience] = useState('all');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 12;
   const copy = category === 'all' ? categoryCopy.perfumes : categoryCopy[category];
@@ -170,7 +172,8 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
         const inFamily = family === 'All' || product.family === family;
         const inStock = stock === 'all' || (stock === 'in' ? (product.stock || 0) > 0 : (product.stock || 0) <= 0);
         const matchesQuery = !normalizedQuery || [product.name, product.family, product.description, product.category, ...product.notes].join(' ').toLowerCase().includes(normalizedQuery);
-        return inFamily && inStock && matchesQuery;
+        const matchesAudience = audience === 'all' || (productCategory(product) === 'perfumes' && product.audience === audience);
+        return inFamily && inStock && matchesQuery && matchesAudience;
       })
       .sort((a, b) => {
         const priceA = productCategory(a) === 'perfumes' ? getLowestVariantPrice(a) : Number(a.price || 0);
@@ -180,11 +183,11 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
         if (sort === 'rating') return b.rating - a.rating;
         return 0;
       });
-  }, [query, family, sort, stock, products, category]);
+  }, [query, family, sort, stock, audience, products, category]);
 
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const visibleList = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  useEffect(() => { setPage(1); }, [query, family, sort, stock, category]);
+  useEffect(() => { setPage(1); }, [query, family, sort, stock, audience, category]);
 
   return (
     <section id="featured" className="mx-auto max-w-7xl px-5 py-16 sm:px-6 md:py-20">
@@ -197,11 +200,17 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
         <CurrencySelector />
       </div>
 
-      <div className="product-filters mb-8 grid grid-cols-2 gap-3 rounded-[1.4rem] border border-[#D7C7B7] bg-[#EFE7DC] p-3 shadow-sm dark:border-[#69434A] dark:bg-[#2A1117] md:grid-cols-[1fr_160px_160px_160px]">
+      <div className="product-filters mb-8 grid grid-cols-2 gap-3 rounded-[1.4rem] border border-[#D7C7B7] bg-[#EFE7DC] p-3 shadow-sm dark:border-[#69434A] dark:bg-[#2A1117] md:grid-cols-[1fr_150px_150px_150px_150px]">
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, category, or notes..." className="col-span-2 min-w-0 rounded-full border border-[#D3C2B1] bg-[#FFFCF8] px-5 py-3 text-[#362322] outline-none placeholder:text-[#8A7A70] focus:border-[#8A0303] dark:border-[#65414A] dark:bg-[#1D0B10] dark:text-[#FFF9F2] dark:placeholder:text-[#B9A6A2] md:col-span-1" />
         <select value={family} onChange={(event) => setFamily(event.target.value)} className="rounded-full border border-[#D3C2B1] bg-[#FFFCF8] px-5 py-3 text-[#362322] outline-none focus:border-[#8A0303] dark:border-[#65414A] dark:bg-[#1D0B10] dark:text-[#FFF9F2]">
           {families.map((option) => <option key={option}>{option}</option>)}
         </select>
+        {(category === 'all' || category === 'perfumes') && <select value={audience} onChange={(event) => setAudience(event.target.value)} className="rounded-full border border-[#D3C2B1] bg-[#FFFCF8] px-5 py-3 text-[#362322] outline-none focus:border-[#8A0303] dark:border-[#65414A] dark:bg-[#1D0B10] dark:text-[#FFF9F2]">
+          <option value="all">All audiences</option>
+          <option value="men">For Men</option>
+          <option value="women">For Women</option>
+          <option value="unisex">Unisex</option>
+        </select>}
         <select value={stock} onChange={(event) => setStock(event.target.value)} className="rounded-full border border-[#D3C2B1] bg-[#FFFCF8] px-5 py-3 text-[#362322] outline-none focus:border-[#8A0303] dark:border-[#65414A] dark:bg-[#1D0B10] dark:text-[#FFF9F2]">
           <option value="all">All stock</option>
           <option value="in">In stock</option>

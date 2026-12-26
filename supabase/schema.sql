@@ -19,6 +19,8 @@ create table if not exists public.products (
   event text default '',
   sale_price numeric,
   active boolean not null default true,
+  audience text check (audience is null or audience in ('men', 'women', 'unisex')),
+  best_seller boolean not null default false,
   hero_enabled boolean not null default false,
   hero_badge text not null default 'Featured',
   hero_title text not null default '',
