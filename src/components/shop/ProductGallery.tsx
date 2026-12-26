@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import AppImage from '@/components/ui/AppImage';
 
 type ProductGalleryProps = {
@@ -35,6 +35,7 @@ export default function ProductGallery({ product }: ProductGalleryProps) {
   }, [product.gallery, product.gallery_images, product.image, product.image_gallery]);
 
   const [active, setActive] = useState(images[0] || product.image);
+  const [imageAspectRatio, setImageAspectRatio] = useState<number | null>(null);
 
   useEffect(() => {
     if (!images.includes(active)) setActive(images[0] || product.image);
@@ -42,7 +43,7 @@ export default function ProductGallery({ product }: ProductGalleryProps) {
 
   return (
     <div className="space-y-4">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[2.75rem] border border-[#8b1e24]/15 bg-[#f5eee5] shadow-xl shadow-black/10">
+      <div className="relative w-full overflow-hidden rounded-[2.75rem] border border-[#8b1e24]/15 bg-[#f5eee5] shadow-xl shadow-black/10" style={{ aspectRatio: imageAspectRatio ? String(imageAspectRatio) : '4 / 5' }}>
         <AppImage
           key={active}
           src={active}
@@ -50,6 +51,12 @@ export default function ProductGallery({ product }: ProductGalleryProps) {
           fill
           sizes="(max-width:1024px) 100vw,50vw"
           className="object-contain p-0"
+          onLoad={(event: SyntheticEvent<HTMLImageElement>) => {
+            const image = event.currentTarget;
+            if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+              setImageAspectRatio(image.naturalWidth / image.naturalHeight);
+            }
+          }}
           priority
         />
         <div className="pointer-events-none absolute inset-0 rounded-[2.75rem] ring-1 ring-inset ring-black/[0.025]" />
