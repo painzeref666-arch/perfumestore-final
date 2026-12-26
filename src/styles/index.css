@@ -445,11 +445,11 @@ body { background: var(--background) !important; color: var(--foreground) !impor
 :root.dark body main, :root.dark body footer, :root.dark body aside { background-color: #000 !important; color: #D4AF37 !important; }
 :root:not(.dark) body :is(h1,h2,h3,h4,h5,h6,p,a,label,small,strong,em,li,dt,dd,th,td,legend,summary,span,button) { color: #8A0303 !important; }
 :root.dark body :is(h1,h2,h3,h4,h5,h6,p,a,label,small,strong,em,li,dt,dd,th,td,legend,summary,span,button) { color: #D4AF37 !important; }
-:root:not(.dark) body .audience-symbol-badge.audience-symbol-badge-men, :root.dark body .audience-symbol-badge.audience-symbol-badge-men { color: #1D4ED8 !important; background-color: #DBEAFE !important; }
-:root:not(.dark) body .audience-symbol-badge.audience-symbol-badge-women, :root.dark body .audience-symbol-badge.audience-symbol-badge-women { color: #BE185D !important; background-color: #FCE7F3 !important; }
-:root:not(.dark) body .audience-symbol-badge.audience-symbol-badge-unisex, :root.dark body .audience-symbol-badge.audience-symbol-badge-unisex { color: #5B21B6 !important; background-color: #F3E8FF !important; }
-:root:not(.dark) body .audience-symbol-men, :root.dark body .audience-symbol-men { color: #2563EB !important; }
-:root:not(.dark) body .audience-symbol-women, :root.dark body .audience-symbol-women { color: #DB2777 !important; }
+:root:not(.dark) body .audience-symbol-badge.audience-symbol-badge-men, :root.dark body .audience-symbol-badge.audience-symbol-badge-men { color: #0047FF !important; background-color: #CFE2FF !important; border: 2px solid #0052FF !important; }
+:root:not(.dark) body .audience-symbol-badge.audience-symbol-badge-women, :root.dark body .audience-symbol-badge.audience-symbol-badge-women { color: #E60073 !important; background-color: #FFD6E9 !important; border: 2px solid #F0007B !important; }
+:root:not(.dark) body .audience-symbol-badge.audience-symbol-badge-unisex, :root.dark body .audience-symbol-badge.audience-symbol-badge-unisex { color: #6D28D9 !important; background-color: #E9D5FF !important; border: 2px solid #7C3AED !important; }
+:root:not(.dark) body .audience-symbol-men, :root.dark body .audience-symbol-men { color: #0052FF !important; }
+:root:not(.dark) body .audience-symbol-women, :root.dark body .audience-symbol-women { color: #F0007B !important; }
 html:not(.dark) body [class*='border'] { border-color: rgba(185, 28, 28, .72) !important; }
 html:not(.dark) body [class*='border'][class*='rounded-'] { box-shadow: 0 0 0 1px rgba(185, 28, 28, .16), 0 0 12px rgba(220, 38, 38, .24); }
 html.dark body [class*='border'] { border-color: rgba(212, 175, 55, .78) !important; }
