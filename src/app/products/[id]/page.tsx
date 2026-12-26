@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Price from '@/components/Price';
 import { inferProductAudience, type ConcentrationOption, type SizeOption } from '@/data/products';
+import AudienceBadge from '@/components/shop/AudienceBadge';
 import { getAvailableVariantOptions, getDefaultVariantOption, getLowestVariantPrice, PREORDER_LEAD_TIME, useProducts } from '@/context/ProductContext';
 import { useCart } from '@/context/CartContext';
 import WishlistButton from '@/components/shop/WishlistButton';
@@ -154,7 +155,7 @@ export default function ProductDetailPage() {
                 <StarRating rating={product.rating} />
                 <span className="font-black">{Number(product.rating || 5).toFixed(1)}</span>
                 <span className="text-white/40">({product.reviews || 0} reviews)</span>
-                {audience && <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-black text-white/80">{audience === 'men' ? 'For Men' : audience === 'women' ? 'For Women' : 'Unisex'}</span>}
+                {audience && <AudienceBadge audience={audience} />}
                 <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-black text-amber-200">{Number(product.stock || 0) <= 0 ? `Pre-order · ${PREORDER_LEAD_TIME}` : `Stock: ${product.stock}`}</span>
               </div>
 
