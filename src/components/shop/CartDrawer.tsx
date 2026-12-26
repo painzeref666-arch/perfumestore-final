@@ -102,6 +102,7 @@ export default function CartDrawer() {
                         <p className="text-sm text-stone-500 dark:text-white/50">
                           {item.size} - {item.concentration}
                         </p>
+                        {item.isPreorder && <p className="mt-1 text-xs font-black text-amber-800 dark:text-amber-300">Pre-order · 7–10 days</p>}
                         <Price
                           amount={item.unitPrice}
                           className="text-xs font-bold text-stone-500 dark:text-white/50"
