@@ -6,6 +6,7 @@ import Price from '@/components/Price';
 import { useCart } from '@/context/CartContext';
 import { isSupabaseConfigured, supabase, withTimeout, type CustomerDetails } from '@/lib/supabase';
 import { computeShipping, makeTrackingCode, validateCoupon } from '@/lib/store-utils';
+import { PREORDER_LEAD_TIME } from '@/context/ProductContext';
 import { getCustomerProfile } from '@/lib/customer-ui-utils';
 
 const regions = ['NCR', 'Luzon', 'Visayas', 'Mindanao'];
@@ -165,6 +166,9 @@ export default function CheckoutPage() {
         price: i.unitPrice,
         line_total: i.lineTotal,
         total: i.lineTotal,
+        is_preorder: i.isPreorder,
+        fulfillment_type: i.isPreorder ? 'preorder' : 'in_stock',
+        lead_time: i.isPreorder ? PREORDER_LEAD_TIME : null,
       }));
 
       const code = makeTrackingCode();
@@ -240,6 +244,7 @@ export default function CheckoutPage() {
                 <p className="mt-3">Order ID: <span className="font-black">{orderId}</span></p>
                 <p className="mt-2">Tracking code: <span className="font-black">{trackingCode}</span></p>
                 <p className="mt-2">Your payment proof was sent. Please wait for admin verification.</p>
+                {(submittedSummary?.items || []).some((item: any) => item.isPreorder) && <p className="mt-4 rounded-2xl bg-amber-100 p-4 text-sm font-bold text-amber-950 dark:bg-amber-500/15 dark:text-amber-100">Your pre-order item has an estimated 7–10 day lead time before shipping. We’ll contact you if the schedule changes.</p>}
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <Link href={`/track?code=${trackingCode}`} className="rounded-full bg-stone-950 px-6 py-3 font-black text-white">Track order</Link>
                   <Link href={`/invoice/${orderId || trackingCode}`} className="rounded-full bg-amber-700 px-6 py-3 font-black text-white">View invoice</Link>
@@ -306,7 +311,7 @@ export default function CheckoutPage() {
             <div className="mt-6 space-y-4">
               {(submittedSummary?.items || items).length === 0 ? <p className="text-white/60">No items in cart.</p> : (submittedSummary?.items || items).map((i: any) => (
                 <div key={i.key || `${i.product_id || i.product?.id}-${i.size}-${i.concentration}`} className="flex justify-between gap-4 border-b border-white/10 pb-4">
-                  <div><p className="font-black">{i.product?.name || i.product_name || i.name}</p><p className="text-sm text-white/50">{i.size} • {i.concentration} • Qty {i.quantity || i.qty}</p></div>
+                  <div><p className="font-black">{i.product?.name || i.product_name || i.name}</p><p className="text-sm text-white/50">{i.size} • {i.concentration} • Qty {i.quantity || i.qty}</p>{i.isPreorder && <p className="mt-1 text-xs font-black text-amber-300">Pre-order · {i.lead_time || PREORDER_LEAD_TIME}</p>}</div>
                   <Price amount={i.lineTotal ?? i.line_total ?? i.total ?? 0} className="font-black" />
                 </div>
               ))}

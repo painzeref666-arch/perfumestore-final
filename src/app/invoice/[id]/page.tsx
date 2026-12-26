@@ -144,7 +144,7 @@ export default function InvoicePage() {
                   {items.map((item: any, index: number) => {
                     const qty = Number(item.quantity || item.qty || 1);
                     const amount = Number(item.line_total || item.total || item.price || item.unit_price || 0) * (item.line_total || item.total ? 1 : qty);
-                    return <tr key={index} className="border-b border-stone-100 last:border-0"><td className="p-4 font-black">{item.product_name || item.name || 'Perfume'}</td><td className="p-4 text-stone-500">{[item.size, item.concentration || item.variation].filter(Boolean).join(' · ')}</td><td className="p-4 text-right font-bold">{qty}</td><td className="p-4 text-right font-black">{money(amount)}</td></tr>;
+                    return <tr key={index} className="border-b border-stone-100 last:border-0"><td className="p-4 font-black">{item.product_name || item.name || 'Perfume'}{item.is_preorder && <span className="mt-1 block text-xs font-bold text-amber-800">Pre-order · {item.lead_time || '7–10 days'}</span>}</td><td className="p-4 text-stone-500">{[item.size, item.concentration || item.variation].filter(Boolean).join(' · ')}</td><td className="p-4 text-right font-bold">{qty}</td><td className="p-4 text-right font-black">{money(amount)}</td></tr>;
                   })}
                   {!items.length && <tr><td className="p-4 text-stone-500" colSpan={4}>No item details saved.</td></tr>}
                 </tbody>

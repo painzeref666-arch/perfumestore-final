@@ -10,6 +10,7 @@ import {
   getLowestVariantPrice,
   makeProductId,
   perfumeVariantOptions,
+  PREORDER_LEAD_TIME,
   type ManagedProduct,
   useProducts,
 } from '@/context/ProductContext';
@@ -479,6 +480,7 @@ export default function AdminDashboard() {
     if (!isSupabaseConfigured || !supabase || order.inventory_deducted) return;
     const orderItems = Array.isArray(order.items) ? order.items : [];
     for (const item of orderItems) {
+      if (item.is_preorder) continue;
       const productId = item.product_id || item.id;
       const qty = Number(item.quantity || item.qty || 1);
       if (!productId || qty <= 0) continue;
@@ -1160,7 +1162,7 @@ export default function AdminDashboard() {
           <section className="low-stock-alerts min-w-0 rounded-[1.5rem] border border-amber-900/10 bg-amber-50 p-4 text-stone-950 shadow-sm sm:rounded-[2rem] sm:p-6 dark:border-[#8F773A]/35 dark:bg-[#090909] dark:text-[#D4AF37]">
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-black">Low stock alerts</h2><label className="text-xs font-black uppercase tracking-widest text-stone-600 dark:text-[#B8A878]">Alert at ≤ <input type="number" value={lowStockLimit} onChange={(e)=>setLowStockLimit(Number(e.target.value)||0)} className="ml-2 w-20 rounded-xl border border-amber-300 bg-white px-3 py-2 text-stone-950 dark:border-[#8F773A]/40 dark:bg-[#111111] dark:text-[#E4D39B]" /></label></div>
             <div className="mt-5 grid gap-3 md:grid-cols-2">
-              {lowStock.map((p) => <div key={p.id} className={`low-stock-alert-card rounded-2xl border p-4 ${Number(p.stock) === 0 ? 'border-amber-500/60 bg-amber-100 dark:border-[#D4AF37]/60 dark:bg-[#211B0B]' : 'border-amber-200 bg-white/70 dark:border-[#8F773A]/30 dark:bg-[#11100C]'}`}><p className="font-black">{p.name}</p><p className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-1 text-sm font-bold text-amber-950 dark:bg-[#2B2413] dark:text-[#D4AF37]">{Number(p.stock) === 0 ? 'Out of stock' : `Only ${p.stock} left`}</p></div>)}
+              {lowStock.map((p) => <div key={p.id} className={`low-stock-alert-card rounded-2xl border p-4 ${Number(p.stock) === 0 ? 'border-amber-500/60 bg-amber-100 dark:border-[#D4AF37]/60 dark:bg-[#211B0B]' : 'border-amber-200 bg-white/70 dark:border-[#8F773A]/30 dark:bg-[#11100C]'}`}><p className="font-black">{p.name}</p><p className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-1 text-sm font-bold text-amber-950 dark:bg-[#2B2413] dark:text-[#D4AF37]">{Number(p.stock) <= 0 ? `Pre-order · ${PREORDER_LEAD_TIME}` : `Only ${p.stock} left`}</p></div>)}
               {lowStock.length === 0 && <p className="text-stone-600 dark:text-[#B8A878]">No low stock products.</p>}
             </div>
           </section>
@@ -1291,7 +1293,7 @@ function OrdersPanel({
                     {items.map((item: any, index: number) => (
                       <div key={`${o.id}-${index}`} className="flex items-center justify-between gap-3 border-b border-stone-200 pb-2 last:border-0 dark:border-white/10">
                         <div className="min-w-0">
-                          <p className="font-bold">{item.name || item.product_name || 'Perfume'}</p>
+                          <p className="font-bold">{item.name || item.product_name || 'Perfume'}{item.is_preorder && <span className="mt-1 block text-xs font-black text-amber-800 dark:text-amber-300">Pre-order · {item.lead_time || PREORDER_LEAD_TIME}</span>}</p>
                           <p className="text-xs text-stone-600 dark:text-white/45">{item.size || item.ml || ''} {item.concentration || item.variation || ''} × {item.qty || item.quantity || 1}</p>
                         </div>
                         <Price amount={Number(item.price || item.total || 0) * Number(item.qty || item.quantity || 1)} className="shrink-0 font-black" />
@@ -1399,7 +1401,7 @@ function ProductTable({ products, editing, deleteProduct }: { products: ManagedP
                 <div><Price amount={Number(p.variants?.find((v) => v.concentration === 'EDP')?.prices?.['85ml'] || 0)} className="font-black" /></div>
                 <div><Price amount={Number(p.variants?.find((v) => v.concentration === 'Extrait')?.prices?.['50ml'] || 0)} className="font-black" /></div>
                 <div><Price amount={Number(p.variants?.find((v) => v.concentration === 'EDT')?.prices?.['50ml'] || 0)} className="font-black" /></div>
-                <div><span className={`rounded-full px-3 py-1 text-xs font-black ${p.active === false ? 'bg-stone-100 text-stone-500' : p.stock <= 10 ? 'bg-[#F3D6DB] text-[#700404]' : 'bg-emerald-100 text-emerald-700'}`}>{p.active === false ? 'Hidden' : p.stock <= 10 ? 'Low stock' : 'Active'}</span></div>
+                <div><span className={`rounded-full px-3 py-1 text-xs font-black ${p.active === false ? 'bg-stone-100 text-stone-500' : p.stock <= 10 ? 'bg-[#F3D6DB] text-[#700404]' : 'bg-emerald-100 text-emerald-700'}`}>{p.active === false ? 'Hidden' : p.stock <= 0 ? 'Pre-order' : p.stock <= 10 ? 'Low stock' : 'Active'}</span></div>
                 <div><div className="flex gap-2"><button onClick={() => editing(p)} style={{ backgroundColor: "#201B16", color: "#FFFFFF" }} className="rounded-full bg-stone-950 px-4 py-2 text-xs font-black text-white">Edit</button><button onClick={() => deleteProduct(p.id)} style={{ backgroundColor: "#8A0303", color: "#201B16" }} className="rounded-full bg-[#8A0303] px-4 py-2 text-xs font-black text-white">Delete</button></div></div>
               </div>
             </div>

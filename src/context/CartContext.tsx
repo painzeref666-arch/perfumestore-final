@@ -2,7 +2,7 @@
 import React,{createContext,useContext,useEffect,useMemo,useState}from'react';
 import{getAvailableVariantOptions,getDefaultVariantOption,getVariantPrice,useProducts,type ManagedProduct}from'@/context/ProductContext';
 import type{SizeOption,ConcentrationOption}from'@/data/products';
-type Raw={productId:string;size:SizeOption;concentration:ConcentrationOption;quantity:number};type Line=Raw&{key:string;product:ManagedProduct;unitPrice:number;lineTotal:number};
+type Raw={productId:string;size:SizeOption;concentration:ConcentrationOption;quantity:number};type Line=Raw&{key:string;product:ManagedProduct;unitPrice:number;lineTotal:number;isPreorder:boolean};
 type Cart={items:Line[];itemCount:number;subtotal:number;cartOpen:boolean;setCartOpen:(v:boolean)=>void;addToCart:(id:string,size:SizeOption,concentration:ConcentrationOption,q?:number)=>Promise<boolean>;updateQuantity:(key:string,q:number)=>void;removeFromCart:(key:string)=>void;clearCart:()=>void};
 const C=createContext<Cart|undefined>(undefined);const makeKey=(id:string,size:SizeOption,concentration:ConcentrationOption)=>`${id}__${size}__${concentration}`;
 export function CartProvider({children}:{children:React.ReactNode}){const{activeProducts}=useProducts();const[raw,setRaw]=useState<Raw[]>([]);const[cartOpen,setCartOpen]=useState(false);useEffect(()=>{try{const s=localStorage.getItem('perfumestore-cart-v4');if(s)setRaw(JSON.parse(s))}catch{}},[]);useEffect(()=>{localStorage.setItem('perfumestore-cart-v4',JSON.stringify(raw))},[raw]);const items=useMemo(()=>raw.map(l=>{
@@ -16,10 +16,10 @@ export function CartProvider({children}:{children:React.ReactNode}){const{active
   const size=resolved?.size||l.size;
   const concentration=resolved?.concentration||l.concentration;
   const unitPrice=isPerfume?(resolved?.price||getVariantPrice(p,size,concentration)):getVariantPrice(p,size,concentration);
-  return {...l,size,concentration,key:makeKey(l.productId,size,concentration),product:p,unitPrice,lineTotal:unitPrice*l.quantity}
+  return {...l,size,concentration,key:makeKey(l.productId,size,concentration),product:p,unitPrice,lineTotal:unitPrice*l.quantity,isPreorder:Number(p.stock||0)<=0}
 }).filter(Boolean)as Line[],[raw,activeProducts]);const itemCount=items.reduce((s,i)=>s+i.quantity,0);const subtotal=items.reduce((s,i)=>s+i.lineTotal,0);useEffect(()=>{try{if(items.length===0)return;const log=JSON.parse(localStorage.getItem('exousia-abandoned-cart-log')||'[]');const snapshot={date:new Date().toISOString(),itemCount,subtotal,items:items.map(i=>({key:i.key,productId:i.productId,quantity:i.quantity,size:i.size,concentration:i.concentration,product:{name:i.product.name}}))};const next=[snapshot,...log].slice(0,20);localStorage.setItem('exousia-abandoned-cart-log',JSON.stringify(next));}catch{}},[itemCount,subtotal]);const addToCart=async(id:string,size:SizeOption,concentration:ConcentrationOption,q=1)=>{
   const product=activeProducts.find(p=>p.id===id);
-  if(!product||Number(product.stock||0)<=0)return false;
+  if(!product)return false;
 
   const isPerfume=String(product.category||'perfumes').toLowerCase()==='perfumes';
   const resolved=isPerfume
