@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
     const admin = await verifyAdminRequest(req);
     if (!admin.ok) return NextResponse.json({ data: null, error: admin.error }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
     const detailFields = [
-      'id', 'name', 'family', 'category', 'notes', 'price', 'size', 'image',
+      'id', 'name', 'family', 'category', 'audience', 'best_seller', 'notes', 'price', 'size', 'image',
       'gallery_images', 'rating', 'reviews', 'stock', 'tag', 'description',
       'variants', 'promo', 'event', 'sale_price', 'active', 'hero_enabled',
       'hero_badge', 'hero_title', 'hero_description', 'hero_button_text',
@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
   // Request only fields needed for catalog cards and cap the response. Product
   // gallery arrays are loaded separately for a single product detail or admin edit.
   const fields = [
-    'id', 'name', 'family', 'category', 'notes', 'price', 'size', 'image',
+    'id', 'name', 'family', 'category', 'audience', 'best_seller', 'notes', 'price', 'size', 'image',
     'rating', 'reviews', 'stock', 'tag', 'description',
     'variants', 'promo', 'event', 'sale_price', 'active', 'hero_enabled',
     'hero_badge', 'hero_title', 'hero_description', 'hero_button_text',
