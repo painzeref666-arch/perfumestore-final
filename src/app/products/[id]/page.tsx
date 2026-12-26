@@ -154,7 +154,7 @@ export default function ProductDetailPage() {
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <StarRating rating={product.rating} />
                 <span className="font-black">{Number(product.rating || 5).toFixed(1)}</span>
-                <span className="text-white/40">({product.reviews || 0} reviews)</span>
+                <Link href={`/reviews?product=${encodeURIComponent(product.id)}`} className="rounded-full border border-white/15 px-3 py-1 text-sm font-semibold text-white/70 transition hover:border-amber-300/60 hover:text-amber-200" aria-label={`Read customer reviews for ${product.name}`}>({product.reviews || 0} reviews) · Read reviews</Link>
                 {audience && <AudienceBadge audience={audience} />}
                 <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-black text-amber-200">{Number(product.stock || 0) <= 0 ? `Pre-order · ${PREORDER_LEAD_TIME}` : `Stock: ${product.stock}`}</span>
               </div>
