@@ -12,6 +12,7 @@ const EVENT_SCENTS_REVIEW_VALUE = '__event_scents__';
 export default function ReviewsPage() {
   const { activeProducts } = useProducts();
   const [reviews, setReviews] = useState<any[]>([]);
+  const [filterProductId, setFilterProductId] = useState('');
   const [msg, setMsg] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -31,7 +32,10 @@ export default function ReviewsPage() {
     } else setReviews(data || []);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    setFilterProductId(new URLSearchParams(window.location.search).get('product') || '');
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -52,6 +56,11 @@ export default function ReviewsPage() {
   const productName = (id: string | null) => id === EVENT_SCENTS_REVIEW_VALUE
     ? 'Event Scents'
     : activeProducts.find((product) => product.id === id)?.name || 'Exousia product';
+
+  const filteredReviews = filterProductId
+    ? reviews.filter((review) => String(review.product_id || '') === filterProductId)
+    : reviews;
+  const filterProductLabel = filterProductId ? productName(filterProductId) : '';
 
   function handleFiles(files: FileList | null) {
     if (!files) return;
@@ -133,8 +142,9 @@ export default function ReviewsPage() {
           <h1 className="mt-3 text-4xl font-black sm:text-5xl">Customer Reviews</h1>
           <p className="mt-4 max-w-2xl text-stone-600 dark:text-white/60">Discover fragrance experiences shared by our customers. Reviews may include photos or videos.</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="rounded-full bg-[#F5F0E8] px-4 py-2 text-sm font-bold dark:bg-white/10">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</span>
+            <span className="rounded-full bg-[#F5F0E8] px-4 py-2 text-sm font-bold dark:bg-white/10">{filteredReviews.length} {filteredReviews.length === 1 ? 'review' : 'reviews'}</span>
             {authChecked && (user ? <button type="button" onClick={() => { setShowForm((v) => !v); setMsg(''); }} className="rounded-full bg-[#8A0303] px-6 py-3 font-black text-[#201B16] hover:bg-[#B8955D]">{showForm ? 'Close review form' : 'Write a Review'}</button> : <Link href="/account" className="rounded-full bg-[#8A0303] px-6 py-3 font-black text-[#201B16]">Sign in to write a review</Link>)}
+            {filterProductId && <><span className="rounded-full border border-[#8A0303]/20 px-4 py-2 text-sm font-bold">For {filterProductLabel}</span><Link href="/reviews" className="text-sm font-bold text-amber-800 underline underline-offset-4 dark:text-amber-200">View all reviews</Link></>}
           </div>
         </header>
 
@@ -164,7 +174,7 @@ export default function ReviewsPage() {
         )}
 
         <section className="mt-8 grid content-start gap-5 sm:grid-cols-2">
-          {reviews.map((review) => (
+          {filteredReviews.map((review) => (
             <article key={review.id} className="overflow-hidden rounded-[2rem] border border-stone-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/5">
               {mediaFor(review).length > 0 && <div className="grid gap-2 p-3 sm:grid-cols-2">{mediaFor(review).map((media, i) => media.type === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(media.url) ? <video key={i} controls preload="metadata" className="max-h-96 w-full rounded-2xl bg-black" src={media.url} /> : <div key={i} className="relative aspect-video overflow-hidden rounded-2xl bg-stone-100"><AppImage src={media.url} alt={`${review.title || 'Review'} media`} fill sizes="(max-width:768px) 100vw,50vw" className="object-cover" /></div>)}</div>}
               <div className="p-6">
@@ -175,7 +185,7 @@ export default function ReviewsPage() {
               </div>
             </article>
           ))}
-
+          {filteredReviews.length === 0 && <p className="rounded-2xl border border-stone-200 bg-white p-6 text-stone-600 dark:border-white/10 dark:bg-white/5 dark:text-white/65">{filterProductId ? `No customer reviews for ${filterProductLabel} yet.` : 'No customer reviews yet.'}</p>}
         </section>
       </div>
     </main>
