@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import HomepageVideoBanner from '@/components/shop/HomepageVideoBanner';
@@ -31,6 +31,7 @@ function HomepageHeroCarousel({ products }: { products: HomeProduct[] }) {
     return (enabled.length ? enabled : products.slice(0, 4)).slice(0, 6);
   }, [products]);
   const [index, setIndex] = useState(0);
+  const [heroAspectRatio, setHeroAspectRatio] = useState<number | null>(null);
   useEffect(() => { setIndex(0); }, [slides.length]);
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -53,9 +54,19 @@ function HomepageHeroCarousel({ products }: { products: HomeProduct[] }) {
           </div>
           <div className="mt-6 flex items-center gap-4 text-[9px] font-semibold uppercase tracking-[.24em] text-[#7D6B61] dark:text-[#C2B1A2]"><span>{active ? String(index + 1).padStart(2,'0') : '01'} / {String(Math.max(slides.length, 1)).padStart(2,'0')}</span><span className="h-px w-10 bg-[#C5A46D]/70"/>{slides.length > 1 ? <div className="flex gap-2">{slides.map((p, i) => <button key={p.id} aria-label={`Show ${p.name}`} onClick={() => setIndex(i)} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-8 bg-[#8A0303] dark:bg-[#E0C27A]' : 'w-3 bg-[#C7B8AA] dark:bg-white/30'}`}/>)}</div> : <span>Make everywhere your territory</span>}</div>
         </div>
-        <div className="relative mx-auto aspect-square w-full max-w-[320px]">
+        <div className="relative mx-auto w-full max-w-[320px]" style={{ aspectRatio: heroAspectRatio ? String(heroAspectRatio) : '1 / 1' }}>
           <div className="absolute inset-0 overflow-hidden rounded-[2rem] border border-[#C5A46D]/45 bg-[#16090b] shadow-[0_20px_55px_rgba(0,0,0,.28)] dark:border-[#C5A46D]/35 dark:bg-[#101010]">
-            {active ? <AppImage src={active.image} alt={active.name} fill smartFill priority sizes="(max-width:768px) 100vw,36vw" className="!h-full !w-full object-contain object-center" /> : <AppImage src="/assets/images/exousia-signature-collection-banner.png" alt="Exousia & Co. signature perfume collection" fill smartFill priority sizes="(max-width:768px) 100vw,36vw" className="!h-full !w-full object-contain object-center" />}
+            {active ? <AppImage src={active.image} alt={active.name} fill smartFill priority sizes="(max-width:768px) 100vw,36vw" className="!h-full !w-full object-contain object-center" onLoad={(event: SyntheticEvent<HTMLImageElement>) => {
+              const image = event.currentTarget;
+              if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+                setHeroAspectRatio(image.naturalWidth / image.naturalHeight);
+              }
+            }} /> : <AppImage src="/assets/images/exousia-signature-collection-banner.png" alt="Exousia & Co. signature perfume collection" fill smartFill priority sizes="(max-width:768px) 100vw,36vw" className="!h-full !w-full object-contain object-center" onLoad={(event: SyntheticEvent<HTMLImageElement>) => {
+              const image = event.currentTarget;
+              if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+                setHeroAspectRatio(image.naturalWidth / image.naturalHeight);
+              }
+            }} />}
           </div>
           {active && <div className="absolute bottom-4 left-3 z-[2] rounded-2xl border border-[#C5A46D]/65 bg-[#FFF9F2]/95 px-4 py-3 shadow-xl dark:bg-[#090909]/95 sm:bottom-5 sm:left-4 sm:px-5"><p className="text-[9px] font-bold uppercase tracking-[.25em] text-[#8A0303] dark:text-[#E0C27A]">The current signature</p><p className="mt-1 font-serif text-lg text-[#321C1D] dark:text-[#FFF8F0] sm:text-xl">{active.name}</p></div>}
         </div>
