@@ -37,6 +37,7 @@ type ProductContextValue = {
 };
 
 const C = createContext<ProductContextValue | undefined>(undefined);
+export const PREORDER_LEAD_TIME = '7–10 days';
 // Share the catalog payload across provider remounts in the same browser session.
 // This avoids repeated catalog downloads during navigation within the cache window.
 const PRODUCT_CLIENT_CACHE_TTL_MS = 20_000;
