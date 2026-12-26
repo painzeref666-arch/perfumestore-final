@@ -10,7 +10,7 @@ export default function AudienceBadge({ audience, className = '' }: { audience: 
   const label = audienceNames[audience];
   return (
     <span
-      className={`audience-symbol-badge audience-symbol-badge-${audience} inline-flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-xl font-black leading-none shadow-sm ${className}`}
+      className={`audience-symbol-badge audience-symbol-badge-${audience} inline-flex h-10 min-w-10 items-center justify-center rounded-full px-2 text-2xl font-black leading-none shadow-sm ${className}`}
       role="img"
       aria-label={label}
       title={label}
