@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import AppImage from '@/components/ui/AppImage';
-import CurrencySelector from '@/components/CurrencySelector';
 import Price from '@/components/Price';
 import AddToCartButton from '@/components/shop/AddToCartButton';
 import WishlistButton from '@/components/shop/WishlistButton';
@@ -20,7 +19,7 @@ const categoryCopy: Record<CategoryKey, { eyebrow: string; title: string; descri
   perfumes: {
     eyebrow: 'Perfume Collection',
     title: 'Luxury perfumes',
-    description: 'Choose size, variation, currency, then add your perfume to cart.',
+    description: 'Explore signature scents, choose a size, and find your next everyday favorite.',
     empty: 'No perfumes found. Add perfume products in Admin or try another search.',
   },
   cosmetics: {
@@ -80,15 +79,15 @@ function ProductCard({ product }: { product: Product }) {
         : concentration;
 
   return (
-    <article className="product-card group relative overflow-hidden rounded-[1.65rem] border border-[#C5A46D]/70 bg-[#FFFCF8] p-3.5 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-amber-900/10 dark:border-[#C5A46D]/70 dark:bg-[#700404]">
+    <article className="product-card group relative flex flex-col overflow-hidden rounded-[1.65rem] border border-[#C5A46D]/70 bg-[#FFFCF8] p-3.5 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-amber-900/10 dark:border-[#C5A46D]/70 dark:bg-[#700404]">
       <Link href={`/products/${product.id}`} className="relative block aspect-[4/5] overflow-hidden rounded-[1.2rem] bg-[#EFE7DC] dark:bg-[#211015]">
         <AppImage src={product.image} alt={product.name} fill sizes="(max-width:768px) 100vw,33vw" className="object-contain transition-transform duration-700 group-hover:scale-105" />
-        <span className="product-image-badge absolute left-4 top-4 rounded-full border border-[#C5A46D]/80 bg-[#700404]/95 px-3 py-1 text-xs font-black text-[#E0C27A]">{product.promo || product.tag}</span>
+        <span className="product-image-badge absolute left-4 top-4 rounded-full border border-[#C5A46D]/80 bg-[#700404]/95 px-3 py-1 text-xs font-black text-[#E0C27A]">{product.promo || product.tag || 'Featured'}</span>
         <span className="product-image-badge absolute bottom-4 right-4 rounded-full border border-[#C5A46D]/70 bg-[#700404]/95 px-3 py-1 text-xs font-black text-[#E0C27A]">Rating {product.rating}</span>
       </Link>
       <WishlistButton productId={product.id} className="absolute right-8 top-8 z-10 h-11 w-11 border border-[#C5A46D]/70 bg-[#700404]/90 text-xl text-[#E0C27A] backdrop-blur" />
 
-      <div className="p-2 pt-5">
+      <div className="flex flex-1 flex-col p-2 pt-5">
         <div className="flex items-start justify-between gap-4">
           <div>
             <Link href={`/products/${product.id}`} className="text-[#362322] transition-colors hover:text-[#8A0303] dark:text-[#FFF4E8] dark:hover:text-[#E0C27A]">
@@ -100,13 +99,14 @@ function ProductCard({ product }: { product: Product }) {
           <Price amount={price} className="text-xl font-black text-[#6B4B16] dark:text-[#E0C27A]" />
         </div>
 
-        <p className="mt-3 text-sm leading-6 text-[#65534C] dark:text-[#D8C9BD]">{product.description}</p>
+        <p className="product-card-description mt-3 text-sm leading-6 text-[#65534C] dark:text-[#D8C9BD]">{product.description}</p>
         {product.event && <p className="mt-3 rounded-2xl border border-[#C5A46D]/50 bg-[#F1E7D9] px-4 py-2 text-xs font-black text-[#700404] dark:bg-[#3A1118] dark:text-[#E0C27A]">{product.event}</p>}
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {product.notes.map((note) => (
+          {product.notes.slice(0, 3).map((note) => (
             <span key={note} className="rounded-full border border-[#C5A46D]/50 bg-[#F1E7D9] px-3 py-1 text-xs font-bold text-[#6B4B16] dark:bg-[#700404] dark:text-[#D6B36A]">{note}</span>
           ))}
+          {product.notes.length > 3 && <span className="rounded-full border border-[#D7C7B7] px-3 py-1 text-xs font-semibold text-[#65534C] dark:border-[#69434A] dark:text-[#D8C9BD]">+{product.notes.length - 3}</span>}
         </div>
 
         {isPerfume ? (
@@ -138,7 +138,7 @@ function ProductCard({ product }: { product: Product }) {
           </div>
         )}
 
-        <div className="mt-6 flex items-center justify-between gap-3">
+        <div className="mt-auto flex items-center justify-between gap-3 pt-6">
           <p className="text-xs font-bold text-[#655238] dark:text-[#D6B36A]/85">{Number(product.stock || 0) <= 0 ? `Pre-order · ${PREORDER_LEAD_TIME}` : `${product.stock} in stock · ${product.reviews} reviews`}</p>
           <AddToCartButton
             productId={product.id}
@@ -193,13 +193,12 @@ export default function ProductBrowser({ category = 'perfumes', title, descripti
 
   return (
     <section id="featured" className="mx-auto max-w-7xl px-5 py-16 sm:px-6 md:py-20">
-      <div className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <div className="mb-8">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.3em] text-[#8A0303] dark:text-[#E0C27A]">{copy.eyebrow}</p>
           <h2 className="mt-3 font-serif text-4xl font-medium tracking-tight text-[#2B191A] dark:text-[#FFF8F0] md:text-5xl">{title || copy.title}</h2>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-[#65514A] dark:text-[#D8C8BC]">{description || copy.description}</p>
         </div>
-        <CurrencySelector />
       </div>
 
       <div className="product-filters mb-8 grid grid-cols-2 gap-3 rounded-[1.4rem] border border-[#D7C7B7] bg-[#EFE7DC] p-3 shadow-sm dark:border-[#69434A] dark:bg-[#2A1117] md:grid-cols-[1fr_150px_150px_150px_150px]">

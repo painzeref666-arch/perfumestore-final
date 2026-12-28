@@ -938,3 +938,54 @@ html.dark .admin-dashboard .admin-stat-card {
   border-color: rgba(225, 29, 46, .9) !important;
   box-shadow: 0 0 0 1px rgba(225, 29, 46, .2), 0 0 18px rgba(225, 29, 46, .3) !important;
 }
+
+/* Bring the light navigation back to the stone and red brand palette. */
+html:not(.dark) body header.site-header .site-navbar {
+  background: #F5F0E8 !important;
+  color: #700404 !important;
+  border: 1px solid rgba(138, 3, 3, .58) !important;
+  box-shadow: 0 8px 24px rgba(80, 24, 20, .12), 0 0 12px rgba(138, 3, 3, .08) !important;
+}
+html:not(.dark) body header.site-header .site-navbar nav a,
+html:not(.dark) body header.site-header .site-navbar nav button,
+html:not(.dark) body header.site-header .site-navbar button:not(.navbar-cta),
+html:not(.dark) body header.site-header .site-navbar .navbar-icon {
+  color: #700404 !important;
+  -webkit-text-fill-color: #700404 !important;
+}
+html:not(.dark) body header.site-header .site-navbar button:not(.navbar-cta) {
+  border-color: rgba(138, 3, 3, .42) !important;
+  background-color: #FBF8F2 !important;
+}
+html:not(.dark) body header.site-header .site-navbar .navbar-cta {
+  background: #8A0303 !important;
+  color: #FFF9F2 !important;
+  -webkit-text-fill-color: #FFF9F2 !important;
+  border-color: #8A0303 !important;
+}
+html:not(.dark) body header.site-header .site-navbar a:hover,
+html:not(.dark) body header.site-header .site-navbar button:not(.navbar-cta):hover {
+  color: #8A0303 !important;
+  -webkit-text-fill-color: #8A0303 !important;
+}
+
+/* Keep product cards compact and give their shopping actions a shared baseline. */
+.product-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.product-image-badge { box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+.product-filters input,
+.product-filters select { min-height: 2.9rem; }
+.product-filters select option { background: #FFFCF8; color: #362322; }
+html.dark .product-filters select option { background: #1D0B10; color: #FFF9F2; }
+
+@media (max-width: 639px) {
+  .product-filters { border-radius: 1.1rem !important; }
+  .product-filters > select { min-height: 2.75rem; }
+  .product-card-description { -webkit-line-clamp: 2; }
+  .product-card .product-image-badge { left: .65rem; top: .65rem; padding: .25rem .55rem; font-size: .65rem; }
+  .product-card .product-image-badge.bottom-4 { left: auto; right: .65rem; top: auto; bottom: .65rem; }
+}
