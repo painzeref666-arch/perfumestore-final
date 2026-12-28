@@ -8,8 +8,8 @@ export const revalidate = 0;
 // Short server-side cache to avoid repeatedly transferring the full product
 // catalog from Supabase for visitors who request the API within this window.
 // This cache is process-local (best-effort on serverless deployments).
-const PRODUCT_CACHE_TTL_MS = 20_000;
-const PRODUCT_CACHE_CONTROL = 'public, max-age=10, s-maxage=20, stale-while-revalidate=20';
+const PRODUCT_CACHE_TTL_MS = 60_000;
+const PRODUCT_CACHE_CONTROL = 'public, max-age=10, s-maxage=60, stale-while-revalidate=60';
 let productCache: { data: any; expiresAt: number } | null = null;
 function invalidateProductCache() { productCache = null; }
 
@@ -51,6 +51,11 @@ async function supabaseRest(path: string, init?: RequestInit) {
 
 export async function GET(req: NextRequest) {
   const requestedId = new URL(req.url).searchParams.get('id');
+  const forceFresh = new URL(req.url).searchParams.get('fresh') === '1';
+  if (forceFresh && !requestedId) {
+    const admin = await verifyAdminRequest(req);
+    if (!admin.ok) return NextResponse.json({ data: null, error: admin.error }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (requestedId) {
     const admin = await verifyAdminRequest(req);
     if (!admin.ok) return NextResponse.json({ data: null, error: admin.error }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
@@ -68,7 +73,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ data: row, error: row ? '' : 'Product not found.' }, { status: row ? 200 : 404, headers: { 'Cache-Control': 'no-store' } });
   }
 
-  if (productCache && productCache.expiresAt > Date.now()) {
+  if (!forceFresh && productCache && productCache.expiresAt > Date.now()) {
     return NextResponse.json(productCache.data, {
       status: 200,
       headers: { 'Cache-Control': PRODUCT_CACHE_CONTROL, 'X-Products-Cache': 'HIT' },
@@ -91,7 +96,10 @@ export async function GET(req: NextRequest) {
   if (!result.error && Array.isArray(result.data)) productCache = { data: result, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS };
   return NextResponse.json(result, {
     status: 200,
-    headers: { 'Cache-Control': PRODUCT_CACHE_CONTROL, 'X-Products-Cache': 'MISS' },
+    headers: {
+      'Cache-Control': forceFresh ? 'no-store' : PRODUCT_CACHE_CONTROL,
+      'X-Products-Cache': forceFresh ? 'BYPASS' : 'MISS',
+    },
   });
 }
 
