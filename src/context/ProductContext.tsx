@@ -40,7 +40,7 @@ const C = createContext<ProductContextValue | undefined>(undefined);
 export const PREORDER_LEAD_TIME = '7–10 days';
 // Share the catalog payload across provider remounts in the same browser session.
 // This avoids repeated catalog downloads during navigation within the cache window.
-const PRODUCT_CLIENT_CACHE_TTL_MS = 20_000;
+const PRODUCT_CLIENT_CACHE_TTL_MS = 60_000;
 let productClientCache: { products: ManagedProduct[]; expiresAt: number } | null = null;
 let productClientFetch: Promise<ManagedProduct[] | null> | null = null;
 function invalidateProductClientCache() { productClientCache = null; productClientFetch = null; }
@@ -110,7 +110,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     setProducts(seed);
   };
 
-  const refreshProducts = async () => {
+  const refreshProducts = async (forceFresh = false) => {
     setLoading(true);
     setError('');
 
@@ -122,22 +122,27 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
       }
 
       let catalog: ManagedProduct[] | null = null;
-      if (productClientCache && productClientCache.expiresAt > Date.now()) {
+      if (!forceFresh && productClientCache && productClientCache.expiresAt > Date.now()) {
         catalog = productClientCache.products;
       } else {
-        if (!productClientFetch) {
-          productClientFetch = (async () => {
-            const response = await fetch('/api/admin/products', { cache: 'force-cache' });
-            const json = await response.json();
-            if (json.error) throw new Error(json.error);
-            if (!Array.isArray(json.data)) return null;
-            return json.data.map(rowToProduct);
-          })();
+        const loadCatalog = async () => {
+          const response = forceFresh
+            ? await adminFetch('/api/admin/products?fresh=1', { cache: 'no-store' })
+            : await fetch('/api/admin/products', { cache: 'force-cache' });
+          const json = await response.json();
+          if (!response.ok || json.error) throw new Error(json.error || 'Could not load products.');
+          if (!Array.isArray(json.data)) return null;
+          return json.data.map(rowToProduct);
+        };
+        if (forceFresh) {
+          catalog = await loadCatalog();
+        } else {
+          if (!productClientFetch) productClientFetch = loadCatalog();
+          try {
+            catalog = await productClientFetch;
+          } finally { productClientFetch = null; }
         }
-        try {
-          catalog = await productClientFetch;
-          if (catalog) productClientCache = { products: catalog, expiresAt: Date.now() + PRODUCT_CLIENT_CACHE_TTL_MS };
-        } finally { productClientFetch = null; }
+        if (catalog) productClientCache = { products: catalog, expiresAt: Date.now() + PRODUCT_CLIENT_CACHE_TTL_MS };
       }
 
       if (!catalog || catalog.length === 0) {
@@ -183,7 +188,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
       throw new Error(json.error);
     }
 
-    await refreshProducts();
+    await refreshProducts(true);
   };
 
   const addProduct = async (p: ManagedProduct) => {
@@ -225,7 +230,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         throw new Error(json.error);
       }
 
-      await refreshProducts();
+      await refreshProducts(true);
       return;
     }
 
@@ -246,7 +251,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         setError(result.error || 'Could not seed products.');
         throw new Error(result.error || 'Could not seed products.');
       }
-      await refreshProducts();
+      await refreshProducts(true);
       return;
     }
     saveLocal(seed);
